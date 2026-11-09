@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { ApiArtist, ApiCollection, ApiProduct } from "@/services/api";
+import type { ApiArtist, ApiCollection, ApiProduct, ProductImages } from "@/services/api";
 import type { CartProduct } from "@/components/site-provider";
 
 export type Product = {
@@ -15,6 +15,8 @@ export type Product = {
   price: number;
   currency: string;
   image: string;
+  images?: ProductImages;
+  size?: string;
   description: string;
 };
 
@@ -39,6 +41,10 @@ export type Artist = {
   startingPrice?: number | null;
 };
 
+// Local placeholder used when an artist has no portrait. It replaces a hot-linked
+// third-party image that was unreliable and not ours to serve.
+const ARTIST_PLACEHOLDER_IMAGE = "/placeholder-user.jpg";
+
 export function toProduct(product: ApiProduct): Product {
   const artist = product.artist;
   return {
@@ -46,12 +52,14 @@ export function toProduct(product: ApiProduct): Product {
     title: product.title,
     artist: artist?.name || "Unknown artist",
     artistSlug: artist?.slug || "",
-    artistImage: artist?.imageUrl || "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQe4X2tGuNWz6UBekSvkRrCgehhBT0bq-FJP-Uxzk0Dkg&s=10",
+    artistImage: artist?.imageUrl || ARTIST_PLACEHOLDER_IMAGE,
     type: product.type,
     category: product.category,
     price: product.price,
     currency: product.currency,
-    image: product.imageUrl,
+    image: product.images?.front || product.imageUrl,
+    images: product.images,
+    size: product.size,
     description: product.description,
   };
 }
@@ -78,7 +86,7 @@ export function toArtist(artist: ApiArtist): Artist {
     location: artist.location,
     medium: artist.medium,
     bio: artist.bio || "",
-    image: artist.imageUrl || "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQe4X2tGuNWz6UBekSvkRrCgehhBT0bq-FJP-Uxzk0Dkg&s=10",
+    image: artist.imageUrl || ARTIST_PLACEHOLDER_IMAGE,
     products: artist.products.map(toProduct),
     workCount: artist.workCount,
     startingPrice: artist.startingPrice,
@@ -92,6 +100,8 @@ export function useResource<T>(load: () => Promise<T>, dependencies: React.Depen
 
   useEffect(() => {
     let current = true;
+    // Clear the previous result so data from another record or account is never shown.
+    setData(null);
     setLoading(true);
     setError("");
     load()

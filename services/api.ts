@@ -1,3 +1,5 @@
+import { buildEventFormData } from "./event-form-data";
+
 export interface ApiArtist {
   id?: string;
   slug: string;
@@ -20,6 +22,48 @@ export interface ApiCollection {
   products: ApiProduct[];
 }
 
+export interface CafeMenu {
+  id?: string;
+  url?: string;
+  pdfUrl?: string;
+  menuUrl?: string;
+  publicId?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type CafeMenuResponse = CafeMenu | CafeMenu[] | string;
+
+export function getCafeMenuPdfUrl(menu: CafeMenuResponse) {
+  if (typeof menu === "string") return menu;
+  const currentMenu = Array.isArray(menu) ? menu[0] : menu;
+  return currentMenu?.pdfUrl || currentMenu?.url || currentMenu?.menuUrl || "";
+}
+
+export interface CafeGalleryImage {
+  id: string;
+  url?: string;
+  imageUrl?: string;
+  alt?: string;
+}
+
+export interface ApiEvent {
+  id: string;
+  title: string;
+  date?: string;
+  location?: string;
+  description?: string;
+  imageUrl?: string;
+}
+
+export interface AdminEventInput {
+  title: string;
+  date: string;
+  location: string;
+  description: string;
+  imageUrl?: string;
+}
+
 export interface ApiProduct {
   id: string;
   slug: string;
@@ -30,7 +74,21 @@ export interface ApiProduct {
   price: number;
   currency: string;
   imageUrl: string;
+  images?: ProductImages;
+  size?: string;
   description: string;
+}
+
+export interface ProductImages {
+  front: string;
+  right: string;
+  left: string;
+}
+
+export interface ProductImageFiles {
+  front: File;
+  right: File;
+  left: File;
 }
 
 export interface ProductQuery {
@@ -43,6 +101,51 @@ export interface ProductQuery {
 
 interface ApiResponse<T> {
   data: T;
+}
+
+export interface AdminDashboardOverview {
+  period: { from: string; to: string };
+  summary: {
+    totalOrders: number;
+    paidOrders: number;
+    pendingPayments: number;
+    failedPayments: number;
+    cancelledOrders: number;
+    refundedOrders: number;
+    salesByCurrency: { currency: string; amount: string }[];
+  };
+  ordersByStatus: { status: string; count: number }[];
+  payments: {
+    byStatus: {
+      status: string;
+      currency: string;
+      paymentMethod: string;
+      count: number;
+      amount: string;
+    }[];
+    attemptsByStatus: { status: string; count: number }[];
+  };
+  salesByDay: {
+    date: string;
+    currency: string;
+    orderCount: number;
+    paidOrders: number;
+    revenue: string;
+  }[];
+  catalog: { activeProducts: number; inactiveProducts: number; artists: number };
+  customers: { total: number };
+  contacts: { new: number };
+  recentOrders: {
+    reference: string;
+    customerName: string;
+    customerEmail: string;
+    total: string;
+    currency: string;
+    status: string;
+    paymentStatus: string;
+    createdAt: string;
+    items: { title: string; quantity: number; unitPrice: string; productKind: string }[];
+  }[];
 }
 
 export class ApiRequestError extends Error {
@@ -129,44 +232,76 @@ function getApiBaseUrl() {
   return "/api";
 }
 
+const REQUEST_TIMEOUT_MS = 20_000;
+const TIMEOUT_MESSAGE = "The server took too long to respond. Please try again.";
+const NETWORK_MESSAGE = "Unable to reach the Niyo Arts API. Check your internet connection and try again.";
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  let response: Response;
   const headers = new Headers(init?.headers);
-  if (init?.body) headers.set("Content-Type", "application/json");
+  if (init?.body && !(typeof FormData !== "undefined" && init.body instanceof FormData)) {
+    headers.set("Content-Type", "application/json");
+  }
   if (typeof window !== "undefined") {
     const accessToken = window.localStorage.getItem(ACCESS_TOKEN_KEY);
     if (accessToken && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${accessToken}`);
   }
-  try {
-    response = await fetch(`${getApiBaseUrl()}${path}`, {
-      ...init,
-      headers,
-      cache: "no-store",
-    });
-  } catch {
-    throw new Error("Unable to reach the Niyo Arts API. Check that the backend is running.");
-  }
 
-  if (response.status === 204) return undefined as T;
-  const body = await response.json().catch(() => null) as {
-    message?: string;
-    errors?: { path: string; message: string }[];
-  } | null;
-  if (!response.ok) {
-    if (response.status === 401 && headers.has("Authorization") && typeof window !== "undefined") {
-      clearAccessToken();
-      window.dispatchEvent(new Event("niyo:auth-expired"));
+  // One controller covers the response headers and the body, and also follows
+  // the caller's signal so a request can be cancelled when its view unmounts.
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, REQUEST_TIMEOUT_MS);
+  const callerSignal = init?.signal;
+  const forwardAbort = () => controller.abort();
+  if (callerSignal?.aborted) controller.abort();
+  callerSignal?.addEventListener("abort", forwardAbort);
+
+  try {
+    let response: Response;
+    try {
+      response = await fetch(`${getApiBaseUrl()}${path}`, {
+        ...init,
+        headers,
+        cache: "no-store",
+        signal: controller.signal,
+      });
+    } catch (reason) {
+      if (callerSignal?.aborted) throw reason;
+      throw new Error(timedOut ? TIMEOUT_MESSAGE : NETWORK_MESSAGE);
     }
-    throw new ApiRequestError(
-      body?.message || `The API request failed (${response.status}).`,
-      body?.errors || [],
-      response.status,
-    );
+
+    if (response.status === 204) return undefined as T;
+    let body: { message?: string; errors?: { path: string; message: string }[] } | null = null;
+    try {
+      body = await response.json();
+    } catch (reason) {
+      if (callerSignal?.aborted && !timedOut) throw reason;
+      if (timedOut) throw new Error(TIMEOUT_MESSAGE);
+      body = null;
+    }
+
+    if (!response.ok) {
+      if (response.status === 401 && headers.has("Authorization") && typeof window !== "undefined") {
+        clearAccessToken();
+        window.dispatchEvent(new Event("niyo:auth-expired"));
+      }
+      throw new ApiRequestError(
+        body?.message || `The API request failed (${response.status}).`,
+        body?.errors || [],
+        response.status,
+      );
+    }
+    if (body === null) {
+      throw new Error("The API returned an invalid JSON response.");
+    }
+    return body as T;
+  } finally {
+    clearTimeout(timer);
+    callerSignal?.removeEventListener("abort", forwardAbort);
   }
-  if (body === null) {
-    throw new Error("The API returned an invalid JSON response.");
-  }
-  return body as T;
 }
 
 export function saveAccessToken(accessToken: string) {
@@ -241,6 +376,22 @@ export async function getCollections() {
 
 export async function getCollection(slug: string) {
   return request<ApiResponse<ApiCollection>>(`/collections/${encodeURIComponent(slug)}`);
+}
+
+export async function getCafeMenu() {
+  return request<ApiResponse<CafeMenuResponse>>("/cafe/menu");
+}
+
+export async function getCafeGallery() {
+  return request<ApiResponse<CafeGalleryImage[]>>("/cafe/gallery");
+}
+
+export async function getEvents() {
+  return request<ApiResponse<ApiEvent[]>>("/events");
+}
+
+export async function getEvent(id: string) {
+  return request<ApiResponse<ApiEvent>>(`/events/${encodeURIComponent(id)}`);
 }
 
 export interface CreateOrderInput {
@@ -337,7 +488,8 @@ export interface AdminProductInput {
   category: string;
   price: number;
   currency: string;
-  imageUrl: string;
+  images?: ProductImages;
+  size?: string;
   description: string;
 }
 
@@ -359,6 +511,8 @@ export interface AdminCollectionInput {
   productSlugs: string[];
 }
 
+
+
 async function adminRequest<T>(path: string, method = "GET", body?: unknown) {
   return request<T>(`/admin${path}`, {
     method,
@@ -366,12 +520,37 @@ async function adminRequest<T>(path: string, method = "GET", body?: unknown) {
   });
 }
 
+async function adminUpload<T>(path: string, file: File, fieldName: string, method = "POST") {
+  const body = new FormData();
+  body.append(fieldName, file);
+  return request<T>(`/admin${path}`, { method, body });
+}
+
+// Sends JSON when there are no gallery photos; otherwise multipart so the files reach the server.
+function adminEventWrite<T>(path: string, method: "POST" | "PUT", input: Partial<AdminEventInput>, gallery: File[]) {
+  if (gallery.length === 0) return adminRequest<T>(path, method, input);
+  return request<T>(`/admin${path}`, { method, body: buildEventFormData(input, gallery) });
+}
+
 export const adminApi = {
+  adminDashboard: {
+    overview: () => adminRequest<ApiResponse<AdminDashboardOverview>>("/dashboard"),
+  },
   products: {
     list: () => adminRequest<ApiResponse<ApiProduct[]>>("/products"),
     create: (input: AdminProductInput) => adminRequest<ApiResponse<ApiProduct>>("/products", "POST", input),
     update: (slug: string, input: Partial<AdminProductInput>) =>
       adminRequest<ApiResponse<ApiProduct>>(`/products/${encodeURIComponent(slug)}`, "PUT", input),
+    uploadImages: (files: ProductImageFiles) => {
+      const body = new FormData();
+      body.append("front", files.front);
+      body.append("right", files.right);
+      body.append("left", files.left);
+      return request<ApiResponse<{ images: ProductImages }>>("/admin/products/images", {
+        method: "POST",
+        body,
+      });
+    },
     remove: (slug: string) => adminRequest<void>(`/products/${encodeURIComponent(slug)}`, "DELETE"),
   },
   artists: {
@@ -401,6 +580,26 @@ export const adminApi = {
     updateStatus: (id: string, status: "new" | "read" | "replied") =>
       adminRequest<ApiResponse<unknown>>(`/contacts/${encodeURIComponent(id)}`, "PATCH", { status }),
     remove: (id: string) => adminRequest<void>(`/contacts/${encodeURIComponent(id)}`, "DELETE"),
+  },
+  cafe: {
+    menu: {
+      get: () => adminRequest<ApiResponse<CafeMenuResponse>>("/cafe/menu"),
+      upload: (file: File) => adminUpload<ApiResponse<CafeMenu>>("/cafe/menu", file, "menu"),
+      replace: (file: File) => adminUpload<ApiResponse<CafeMenu>>("/cafe/menu", file, "menu", "PUT"),
+    },
+    gallery: {
+      list: () => adminRequest<ApiResponse<CafeGalleryImage[]>>("/cafe/gallery"),
+      upload: (file: File) => adminUpload<ApiResponse<CafeGalleryImage>>("/cafe/gallery", file, "image"),
+      remove: (id: string) => adminRequest<void>(`/cafe/gallery/${encodeURIComponent(id)}`, "DELETE"),
+    },
+  },
+  events: {
+    list: () => adminRequest<ApiResponse<ApiEvent[]>>("/events"),
+    create: (input: AdminEventInput, gallery: File[] = []) =>
+      adminEventWrite<ApiResponse<ApiEvent>>("/events", "POST", input, gallery),
+    update: (id: string, input: Partial<AdminEventInput>, gallery: File[] = []) =>
+      adminEventWrite<ApiResponse<ApiEvent>>(`/events/${encodeURIComponent(id)}`, "PUT", input, gallery),
+    remove: (id: string) => adminRequest<void>(`/events/${encodeURIComponent(id)}`, "DELETE"),
   },
 };
 

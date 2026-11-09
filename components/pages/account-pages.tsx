@@ -11,10 +11,12 @@ import type { ApiOrder } from "@/services/api";
 import {
   ArrowLeftOutlined, ArrowRightOutlined, ArrowUpOutlined, CheckOutlined, CopyOutlined,
   CreditCardOutlined, EnvironmentOutlined, EyeInvisibleOutlined, EyeOutlined, InboxOutlined,
-  KeyOutlined, LoadingOutlined, LockOutlined, LogoutOutlined, MailOutlined, MobileOutlined,
+  KeyOutlined, LockOutlined, LogoutOutlined, MailOutlined, MobileOutlined,
   PhoneOutlined, UserOutlined,
 } from "@ant-design/icons";
 import { formatPrice, useResource } from "./shared";
+import { getSafeReturnTo } from "@/lib/safe-url";
+import { LinkButton } from "@/components/ui/link-button";
 import { Generic } from "./static-pages";
 
 /* -------------------------------------------------------------------------- */
@@ -161,9 +163,9 @@ const COPY: Record<Exclude<Mode, "account">, { title: string; sub: string; art: 
   },
 };
 
+// Customers land on their account after signing in; admins can open the studio from there.
 function safeReturnTo() {
-  const value = new URLSearchParams(window.location.search).get("returnTo");
-  return value?.startsWith("/") && !value.startsWith("//") ? value : "/admin";
+  return getSafeReturnTo(window.location.search, "/account");
 }
 
 function passwordScore(pw: string) {
@@ -338,7 +340,7 @@ export function AccountPage({ mode }: { mode: Mode }) {
 
           <footer className="space-y-3 px-6 pb-8 pt-8 sm:px-10 sm:pb-10">
             {user.role === "admin" && (
-              <Button href="/admin" type="primary" block icon={<ArrowUpOutlined />}>Studio dashboard</Button>
+              <LinkButton href="/admin" type="primary" block icon={<ArrowUpOutlined />}>Studio dashboard</LinkButton>
             )}
             <Button block icon={<LogoutOutlined />} onClick={logout}>Sign out</Button>
           </footer>
@@ -365,11 +367,11 @@ export function AccountPage({ mode }: { mode: Mode }) {
         </p>
         <div className="auth-stack mt-8 space-y-3">
           {user ? (
-            <Button className="auth-action-button" type="primary" href="/account" icon={<ArrowUpOutlined />}>Go to your account</Button>
+            <LinkButton className="auth-action-button" type="primary" href="/account" icon={<ArrowUpOutlined />}>Go to your account</LinkButton>
           ) : (
             <>
-              <Button className="auth-action-button" type="primary" href="/login" icon={<ArrowUpOutlined />}>Sign in</Button>
-              <Button className="auth-action-button" href="/register">Create an account</Button>
+              <LinkButton className="auth-action-button" type="primary" href="/login" icon={<ArrowUpOutlined />}>Sign in</LinkButton>
+              <LinkButton className="auth-action-button" href="/register">Create an account</LinkButton>
             </>
           )}
         </div>
@@ -437,9 +439,9 @@ export function AccountPage({ mode }: { mode: Mode }) {
             {mode === "forgot-password" ? "Check your inbox" : "Password updated"}
           </h1>
           <p className="mx-auto mt-2 max-w-xs text-[15px] leading-relaxed text-zinc-500">{message}</p>
-          <Button className="auth-action-button mt-8" type="primary" href="/login" icon={<ArrowUpOutlined />}>
+          <LinkButton className="auth-action-button mt-8" type="primary" href="/login" icon={<ArrowUpOutlined />}>
             {mode === "forgot-password" ? "Back to sign in" : "Sign in now"}
-          </Button>
+          </LinkButton>
         </div>
       ) : (
         <>
@@ -578,7 +580,7 @@ export function OrderDetail({ reference }: { reference: string }) {
   if (!user) {
     return (
       <Generic title="Sign in required" eyebrow="Niyo / order">
-        <Button type="primary" href="/login" icon={<ArrowUpOutlined />}>Sign in</Button>
+        <LinkButton type="primary" href="/login" icon={<ArrowUpOutlined />}>Sign in</LinkButton>
       </Generic>
     );
   }
@@ -593,7 +595,7 @@ export function OrderDetail({ reference }: { reference: string }) {
     <Shell back={{ href: "/orders", label: "All orders" }}>
       {loading && <div role="status" aria-label="Loading order"><Skeleton /></div>}
 
-      {error && <Alert showIcon type="error" title="We couldn’t load this order" description={error} action={<Button href="/orders">Back to orders</Button>} />}
+      {error && <Alert showIcon type="error" title="We couldn’t load this order" description={error} action={<LinkButton href="/orders">Back to orders</LinkButton>} />}
 
       {order && (
         <article className={card}>

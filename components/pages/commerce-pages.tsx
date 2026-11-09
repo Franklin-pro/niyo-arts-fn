@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Alert, App, Button, Input, Radio, Select, Spin, Steps } from "antd";
+import { Alert, App, Button, Input, Select, Spin, Steps } from "antd";
 import {
   ArrowLeftOutlined, ArrowUpOutlined, DeleteOutlined, DownOutlined,
   LockOutlined, PictureOutlined, SafetyCertificateOutlined, ShoppingOutlined, TruckOutlined,
@@ -11,6 +11,7 @@ import { useAuth } from "@/components/site-provider";
 import type { CartProduct } from "@/components/site-provider";
 import { ApiRequestError, createFlutterwaveCheckout, createOrder } from "@/services/api";
 import { formatPrice, groupCartItems } from "./shared";
+import { LinkButton } from "@/components/ui/link-button";
 
 type CountryOption = { name: string; capital: string };
 
@@ -82,7 +83,7 @@ export function Cart({
             {grouped.some(({ product }) => product.unavailable) ? (
               <Button className="button-link" disabled>Remove unavailable artwork to continue</Button>
             ) : (
-              <Button className="button-link" type="primary" href="/checkout" icon={<ArrowUpOutlined />}>Continue to checkout</Button>
+              <LinkButton className="button-link" type="primary" href="/checkout" icon={<ArrowUpOutlined />}>Continue to checkout</LinkButton>
             )}
             <Button type="link" danger disabled={loading} onClick={() => { void clear().catch((reason: unknown) => message.error(reason instanceof Error ? reason.message : "Unable to empty your cart.")); }}>Empty cart</Button>
           </aside>
@@ -92,7 +93,7 @@ export function Cart({
           <ShoppingOutlined />
           <h2>Your cart is quiet.</h2>
           <p>Find a work that changes the room.</p>
-          <Button type="primary" href="/shop">Explore the shop</Button>
+          <LinkButton type="primary" href="/shop">Explore the shop</LinkButton>
         </div>
       )}
     </section>
@@ -232,7 +233,7 @@ export function Checkout({
           <ShoppingOutlined />
           <h2>Nothing to check out yet.</h2>
           <p>Add a work to your cart to continue.</p>
-          <Button type="primary" href="/shop" icon={<ArrowUpOutlined />}>Explore the shop</Button>
+          <LinkButton type="primary" href="/shop" icon={<ArrowUpOutlined />}>Explore the shop</LinkButton>
         </div>
       </section>
     );
@@ -459,7 +460,7 @@ export function Checkout({
   <div className="pay-details-panel">
     <div className="co-grid pay-details">
       <p className="payment-note span-2">
-        You'll be redirected to a secure hosted checkout to enter your card details.
+        You’ll be redirected to a secure hosted checkout to enter your card details.
         This site never stores card numbers.
       </p>
     </div>

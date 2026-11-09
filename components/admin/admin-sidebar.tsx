@@ -6,28 +6,31 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   AppstoreOutlined,
+  CoffeeOutlined,
+  CalendarOutlined,
   DashboardOutlined,
   LogoutOutlined,
   MailOutlined,
   ShoppingOutlined,
   UserOutlined,
 } from "@ant-design/icons";
-import { Button, Menu, message,Popconfirm } from "antd";
+import { App, Button, Menu, Popconfirm } from "antd";
 import { useAuth } from "@/components/site-provider";
-import useApp from "antd/es/app/useApp";
 
 const links = [
   { href: "/admin", label: "Overview", icon: <DashboardOutlined />, exact: true },
   { href: "/admin/products", label: "Arts", icon: <AppstoreOutlined /> },
   { href: "/admin/artists", label: "Artists", icon: <UserOutlined /> },
   { href: "/admin/collections", label: "Collections", icon: <AppstoreOutlined /> },
+  { href: "/admin/cafe", label: "Cafe", icon: <CoffeeOutlined /> },
+  { href: "/admin/foundation", label: "Foundation", icon: <CalendarOutlined /> },
   { href: "/admin/orders", label: "Orders", icon: <ShoppingOutlined /> },
   { href: "/admin/contacts", label: "Messages", icon: <MailOutlined /> },
 ];
 
 export function AdminSidebar() {
   const pathname = usePathname();
-  const {message} = useApp();
+  const { message } = App.useApp();
   const router = useRouter();
   const { user, logout } = useAuth();
   const [signingOut, setSigningOut] = useState(false);

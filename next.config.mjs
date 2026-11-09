@@ -9,8 +9,12 @@ const nextConfig = {
     remotePatterns: [{ protocol: 'https', hostname: 'images.unsplash.com' }],
   },
   async rewrites() {
-    const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api'
-    const apiBaseUrl = configuredApiUrl.replace(/\/+$/, '')
+    const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL
+    if (!configuredApiUrl && process.env.NODE_ENV === 'production') {
+      // Never ship a production build that proxies /api to localhost.
+      throw new Error('NEXT_PUBLIC_API_URL must be set for production builds.')
+    }
+    const apiBaseUrl = (configuredApiUrl || 'http://localhost:8000/api').replace(/\/+$/, '')
     const apiDestination = apiBaseUrl.endsWith('/api') ? apiBaseUrl : `${apiBaseUrl}/api`
 
     return [
