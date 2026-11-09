@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Popconfirm, Select } from "antd";
+import { Button, Popconfirm } from "antd";
 import { DeleteOutlined } from "@ant-design/icons";
 import { AdminFeedback, AdminList, useAdminResource } from "@/features/admin/admin-shared";
-import { StatusChip } from "@/components/admin/status-chip";
 import { toAdminRows } from "@/lib/admin-utils";
 import { adminApi } from "@/services/api";
 import type { AdminRecord } from "@/lib/admin-utils";

@@ -16,6 +16,7 @@ import {
   deleteCartItem,
   emptyCart,
 } from "@/services/api";
+import { ApiRequestError } from "@/services/api";
 import type { ApiCart, AuthUser } from "@/services/api";
 
 export type CartProduct = {
@@ -38,6 +39,50 @@ const GUEST_CART_STORAGE_KEY = "niyo.guestCart";
 
 function getGuestCartSubtotal(products: CartProduct[]) {
   return products.reduce((sum, product) => sum + product.price, 0);
+}
+
+/** Reads the guest cart from localStorage. Throws if the stored data is not a valid cart. */
+function readGuestCart(): CartProduct[] {
+  const savedCart = window.localStorage.getItem(GUEST_CART_STORAGE_KEY);
+  if (!savedCart) return [];
+  const parsed: unknown = JSON.parse(savedCart);
+  if (!Array.isArray(parsed) || parsed.some((item) =>
+    !item || typeof item !== "object" || typeof item.slug !== "string" ||
+    typeof item.title !== "string" || typeof item.price !== "number" || !Number.isFinite(item.price)
+  )) {
+    throw new Error("The saved guest cart has invalid data.");
+  }
+  return parsed as CartProduct[];
+}
+
+/**
+ * Loads the signed-in user's server cart. If there is none and a guest cart
+ * exists, the guest items are moved into a new account cart once and the
+ * guest copy is removed only after the move succeeds.
+ */
+async function loadAccountCart(userId: string, savedCartId: string | null, guestItems: CartProduct[]): Promise<ApiCart | null> {
+  if (savedCartId) {
+    try {
+      const { data } = await getCart(savedCartId);
+      return data;
+    } catch (reason) {
+      const missingOrForbidden = reason instanceof ApiRequestError && (reason.status === 403 || reason.status === 404);
+      if (!missingOrForbidden) throw reason;
+      window.localStorage.removeItem(getCartStorageKey(userId));
+    }
+  }
+  if (!guestItems.length) return null;
+
+  const { data: created } = await createCart();
+  const quantities = new Map<string, number>();
+  guestItems.forEach((item) => quantities.set(item.slug, (quantities.get(item.slug) || 0) + 1));
+  for (const [slug, quantity] of quantities) {
+    await addCartItem(created.id, slug, quantity);
+  }
+  window.localStorage.setItem(getCartStorageKey(userId), created.id);
+  window.localStorage.removeItem(GUEST_CART_STORAGE_KEY);
+  const { data } = await getCart(created.id);
+  return data;
 }
 
 function mapCart(cart: ApiCart): CartProduct[] {
@@ -141,8 +186,10 @@ export function SiteProvider({ children }: { children: ReactNode }) {
       .then(({ data }) => {
         if (active) setUser(data);
       })
-      .catch(() => {
-        clearAccessToken();
+      .catch((reason: unknown) => {
+        // Only a rejected session should discard the token. A network or server
+        // error keeps it so the next visit can try again.
+        if (reason instanceof ApiRequestError && reason.status === 401) clearAccessToken();
         if (active) setUser(null);
       })
       .finally(() => {
@@ -152,23 +199,17 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (authLoading) return;
     if (!user) {
-      if (authLoading) return;
+      // Guest: the cart lives in localStorage. Always start from a clean slate so
+      // a previous account's items are never shown.
+      setCartLoading(false);
+      setCartId(null);
       setItems([]);
       setSubtotal(0);
       setCurrency("USD");
-      setCartId(null);
       try {
-        const savedCart = window.localStorage.getItem(GUEST_CART_STORAGE_KEY);
-        if (!savedCart) return;
-        const parsed: unknown = JSON.parse(savedCart);
-        if (!Array.isArray(parsed) || parsed.some((item) =>
-          !item || typeof item !== "object" || typeof item.slug !== "string" ||
-          typeof item.title !== "string" || typeof item.price !== "number" || !Number.isFinite(item.price)
-        )) {
-          throw new Error("The saved guest cart has invalid data.");
-        }
-        const guestItems = parsed as CartProduct[];
+        const guestItems = readGuestCart();
         setItems(guestItems);
         setSubtotal(getGuestCartSubtotal(guestItems));
         setCurrency(guestItems[0]?.currency || "USD");
@@ -177,23 +218,33 @@ export function SiteProvider({ children }: { children: ReactNode }) {
       }
       return;
     }
+
+    // Signed in: never show the previous user's (or the guest's) items while the
+    // account cart loads.
     let active = true;
     const savedCartId = window.localStorage.getItem(getCartStorageKey(user.id));
-    if (!savedCartId) return;
+    let guestItems: CartProduct[] = [];
+    try {
+      guestItems = readGuestCart();
+    } catch {
+      window.localStorage.removeItem(GUEST_CART_STORAGE_KEY);
+    }
+    setCartId(null);
+    setItems([]);
+    setSubtotal(0);
+    setCurrency("USD");
+    if (!savedCartId && !guestItems.length) {
+      setCartLoading(false);
+      return;
+    }
     setCartLoading(true);
-    getCart(savedCartId)
-      .then(({ data }) => {
-        if (!active) return;
-        setCartId(data.id);
-        applyCart(data);
+    loadAccountCart(user.id, savedCartId, guestItems)
+      .then((cart) => {
+        if (!active || !cart) return;
+        setCartId(cart.id);
+        applyCart(cart);
       })
       .catch((reason: unknown) => {
-        const isMissingOrForbidden = reason instanceof Error &&
-          "status" in reason && (reason.status === 403 || reason.status === 404);
-        if (isMissingOrForbidden) {
-          window.localStorage.removeItem(getCartStorageKey(user.id));
-          if (active) setCartId(null);
-        }
         if (active) setCartError(reason instanceof Error ? reason.message : "Unable to restore your cart.");
       })
       .finally(() => {
@@ -205,6 +256,9 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   const authenticate = useCallback((authResult: { accessToken: string; user: AuthUser }) => {
     saveAccessToken(authResult.accessToken);
     setCartError("");
+    // Drop any items from the previous session before the new account's cart loads.
+    setItems([]);
+    setSubtotal(0);
     setCartId(null);
     setUser(authResult.user);
   }, []);
@@ -222,6 +276,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     clearAccessToken();
     setCartError("");
+    setCartLoading(false);
     setUser(null);
     setItems([]);
     setSubtotal(0);
@@ -257,16 +312,10 @@ export function SiteProvider({ children }: { children: ReactNode }) {
       }
       let activeCartId = cartId;
       if (!activeCartId) {
+        // The cart-loading effect moves any guest items into the account cart, so
+        // a new cart here starts empty.
         const created = await createCart();
         activeCartId = created.data.id;
-        if (items.length) {
-          const quantities = new Map<string, number>();
-          items.forEach((item) => quantities.set(item.slug, (quantities.get(item.slug) || 0) + 1));
-          for (const [slug, quantity] of quantities) {
-            await addCartItem(activeCartId, slug, quantity);
-          }
-          window.localStorage.removeItem(GUEST_CART_STORAGE_KEY);
-        }
         window.localStorage.setItem(getCartStorageKey(user.id), activeCartId);
         setCartId(activeCartId);
       }

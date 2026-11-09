@@ -7,6 +7,7 @@ import {
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import type { AdminDashboardOverview } from "@/services/api";
+import { getStatusTone } from "@/lib/admin-utils";
 
 export function OrderCharts({
   overview,
@@ -17,13 +18,20 @@ export function OrderCharts({
 }) {
   const { token } = theme.useToken();
   const paymentData = useMemo(() => {
-    const colors = [token.colorSuccess, token.colorWarning, token.colorError, token.colorInfo];
-    return (overview?.payments.byStatus ?? []).map((payment, index) => ({
+    // Colour each slice by its payment status, so pending is orange and paid is green.
+    const toneColor: Record<ReturnType<typeof getStatusTone>, string> = {
+      good: token.colorSuccess,
+      info: token.colorInfo,
+      warn: token.colorWarning,
+      bad: token.colorError,
+      neutral: token.colorTextSecondary,
+    };
+    return (overview?.payments.byStatus ?? []).map((payment) => ({
       name: `${payment.status} · ${payment.paymentMethod}`,
       value: payment.count,
-      fill: colors[index % colors.length],
+      fill: toneColor[getStatusTone(payment.status)],
     }));
-  }, [overview?.payments.byStatus, token.colorError, token.colorInfo, token.colorSuccess, token.colorWarning]);
+  }, [overview?.payments.byStatus, token.colorError, token.colorInfo, token.colorSuccess, token.colorTextSecondary, token.colorWarning]);
 
   const salesData = overview?.salesByDay.map((day) => ({
     ...day,

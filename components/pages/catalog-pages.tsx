@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Alert, App, Button, Empty, Input, Pagination, Radio, Select, Spin } from "antd";
+import { Alert, App, Button, Empty, Input, Pagination, Spin } from "antd";
 import {
   ArrowLeftOutlined, ArrowUpOutlined, ControlOutlined, DownOutlined, HeartOutlined,
   SearchOutlined,
 } from "@ant-design/icons";
 import { getArtist, getArtists, getCollection, getCollections, getProduct, getProducts } from "@/services/api";
-import type { ApiArtist, ApiCollection, ProductQuery } from "@/services/api";
+import type { ProductQuery } from "@/services/api";
 import type { Product } from "./shared";
 import { formatPrice, toArtist, toCollection, toProduct, useResource } from "./shared";
 
@@ -85,13 +85,20 @@ export function Listing({ mode = "shop", onAdd, adding }: { mode?: string; onAdd
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+
+  // Search after the typing pauses, so each keystroke does not send a request.
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedQuery(query), 300);
+    return () => clearTimeout(timer);
+  }, [query]);
 
   useEffect(() => {
     let current = true;
     setLoading(true);
     setError("");
     const queryParams: ProductQuery = {
-      q: query || undefined,
+      q: debouncedQuery || undefined,
       category: category === "All" ? undefined : category,
       sort: sort === "Price: low to high" ? "price_asc" : sort === "Price: high to low" ? "price_desc" : "featured",
       page,
@@ -112,7 +119,7 @@ export function Listing({ mode = "shop", onAdd, adding }: { mode?: string; onAdd
     return () => {
       current = false;
     };
-  }, [query, category, sort, page]);
+  }, [debouncedQuery, category, sort, page]);
 
   return (
     <>
@@ -201,7 +208,9 @@ export function ProductPage({ slug, onAdd, adding }: { slug: string; onAdd: (p: 
       ]
     : [{ view: "front", label: "Front", src: p.image }]
   ).filter((image) => image.src);
-  const selectedImage = productImages.find((image) => image.view === selectedImageView) || productImages[0];
+  // A product without any image URL still renders, using the neutral placeholder.
+  const selectedImage = productImages.find((image) => image.view === selectedImageView) || productImages[0]
+    || { view: "front", label: "Front", src: "/placeholder.jpg" };
 
   return (
     <section className="product-page">

@@ -14,9 +14,8 @@ import {
   ShoppingOutlined,
   UserOutlined,
 } from "@ant-design/icons";
-import { Button, Menu, message,Popconfirm } from "antd";
+import { App, Button, Menu, Popconfirm } from "antd";
 import { useAuth } from "@/components/site-provider";
-import useApp from "antd/es/app/useApp";
 
 const links = [
   { href: "/admin", label: "Overview", icon: <DashboardOutlined />, exact: true },
@@ -31,7 +30,7 @@ const links = [
 
 export function AdminSidebar() {
   const pathname = usePathname();
-  const {message} = useApp();
+  const { message } = App.useApp();
   const router = useRouter();
   const { user, logout } = useAuth();
   const [signingOut, setSigningOut] = useState(false);

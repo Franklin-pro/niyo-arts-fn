@@ -3,6 +3,7 @@
 import { useState } from "react";
 import {
   Button,
+  DatePicker,
   Form,
   Input,
   Modal,
@@ -10,24 +11,35 @@ import {
   Space,
   Table,
   Typography,
+  Upload,
 } from "antd";
-import type { TableColumnsType } from "antd";
+import type { TableColumnsType, UploadFile } from "antd";
 import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
+import dayjs, { type Dayjs } from "dayjs";
 import { AdminFeedback, AdminPageHeader, useAdminResource } from "@/features/admin/admin-shared";
 import { CloudinaryImageUpload } from "@/components/admin/cloudinary-image-upload";
 import { adminApi } from "@/services/api";
 import type { AdminEventInput, ApiEvent } from "@/services/api";
+import { MAX_EVENT_GALLERY_FILES } from "@/services/event-form-data";
 
-type EventFormValues = AdminEventInput;
+const EVENT_DATE_FORMAT = "YYYY-MM-DD HH:mm";
+
+type EventFormValues = Omit<AdminEventInput, "date"> & { date: Dayjs | null };
 
 function toEventInput(values: EventFormValues): AdminEventInput {
   return {
     title: values.title.trim(),
-    date: values.date.trim(),
+    date: values.date ? values.date.format(EVENT_DATE_FORMAT) : "",
     location: values.location.trim(),
     description: values.description.trim(),
     imageUrl: values.imageUrl?.trim() || "",
   };
+}
+
+function parseEventDate(value?: string): Dayjs | null {
+  if (!value) return null;
+  const parsed = dayjs(value);
+  return parsed.isValid() ? parsed : null;
 }
 
 export function EventManagement() {
@@ -38,6 +50,7 @@ export function EventManagement() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [galleryFiles, setGalleryFiles] = useState<UploadFile[]>([]);
   const [busyEventId, setBusyEventId] = useState("");
   const { data, error: loadError, loading } = useAdminResource(
     () => adminApi.events.list().then(({ data: events }) => events),
@@ -47,6 +60,7 @@ export function EventManagement() {
   function openCreate() {
     setEditing(null);
     setError("");
+    setGalleryFiles([]);
     form.resetFields();
     setModalOpen(true);
   }
@@ -54,9 +68,10 @@ export function EventManagement() {
   function openEdit(event: ApiEvent) {
     setEditing(event);
     setError("");
+    setGalleryFiles([]);
     form.setFieldsValue({
       title: event.title,
-      date: event.date || "",
+      date: parseEventDate(event.date),
       location: event.location || "",
       description: event.description || "",
       imageUrl: event.imageUrl || "",
@@ -69,8 +84,11 @@ export function EventManagement() {
     setError("");
     try {
       const input = toEventInput(values);
-      if (editing) await adminApi.events.update(editing.id, input);
-      else await adminApi.events.create(input);
+      const gallery = galleryFiles
+        .map((file) => file.originFileObj)
+        .filter((file): file is NonNullable<UploadFile["originFileObj"]> => file !== undefined);
+      if (editing) await adminApi.events.update(editing.id, input, gallery);
+      else await adminApi.events.create(input, gallery);
       setModalOpen(false);
       setRefresh((current) => current + 1);
     } catch (reason) {
@@ -157,25 +175,50 @@ export function EventManagement() {
         open={modalOpen}
         onCancel={() => setModalOpen(false)}
         footer={null}
-        destroyOnHidden
+        forceRender
       >
         <Form<EventFormValues>
           form={form}
           layout="vertical"
           onFinish={saveEvent}
-          initialValues={{ title: "", date: "", location: "", description: "", imageUrl: "" }}
+          initialValues={{ title: "", date: null, location: "", description: "", imageUrl: "" }}
         >
           <Form.Item name="title" label="Title" rules={[{ required: true, whitespace: true }]}>
             <Input maxLength={200} />
           </Form.Item>
-          <Form.Item name="date" label="Date" rules={[{ required: true, message: "Enter the event date." }]}>
-            <Input placeholder="For example: 2026-11-06 18:00" />
+          <Form.Item name="date" label="Date and time" rules={[{ required: true, message: "Choose the event date and time." }]}>
+            <DatePicker
+              showTime={{ format: "HH:mm", minuteStep: 5 }}
+              format={EVENT_DATE_FORMAT}
+              placeholder="Select date and time"
+              style={{ width: "100%" }}
+              allowClear
+            />
           </Form.Item>
           <Form.Item name="location" label="Location" rules={[{ required: true, whitespace: true }]}>
             <Input maxLength={200} />
           </Form.Item>
           <Form.Item name="imageUrl" label="Event image">
             <CloudinaryImageUpload disabled={busy} onUploadingChange={setUploading} />
+          </Form.Item>
+          <Form.Item
+            label="Gallery photos"
+            extra={editing
+              ? "Uploading new photos replaces the current gallery. Up to 10 photos, 10 MB each."
+              : "Up to 10 photos, 10 MB each."}
+          >
+            <Upload
+              accept="image/*"
+              multiple
+              maxCount={MAX_EVENT_GALLERY_FILES}
+              listType="picture-card"
+              fileList={galleryFiles}
+              beforeUpload={() => false}
+              onChange={({ fileList }) => setGalleryFiles(fileList)}
+              disabled={busy}
+            >
+              <div><PlusOutlined /><div>Add photos</div></div>
+            </Upload>
           </Form.Item>
           <Form.Item name="description" label="Description" rules={[{ required: true, whitespace: true }]}>
             <Input.TextArea rows={4} maxLength={5000} />

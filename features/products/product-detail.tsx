@@ -8,6 +8,7 @@ import { AdminFeedback, AdminPageHeader, useAdminResource } from "@/features/adm
 import { toAdminRows, formatAdminDate, formatAdminPrice } from "@/lib/admin-utils";
 import type { AdminRecord } from "@/lib/admin-utils";
 import { adminApi } from "@/services/api";
+import { safeExternalUrl } from "@/lib/safe-url";
 
 const EMPTY = "—";
 
@@ -172,8 +173,8 @@ export function ProductDetail({ slug }: { slug: string }) {
                 </div>
               )}
 
-              {activeView && (
-                <a className="adm-pd-open" href={activeView.src} target="_blank" rel="noreferrer">
+              {activeView && safeExternalUrl(activeView.src) && (
+                <a className="adm-pd-open" href={safeExternalUrl(activeView.src) ?? undefined} target="_blank" rel="noreferrer">
                   Open full-size image
                 </a>
               )}

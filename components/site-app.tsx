@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { Suspense } from "react";
 import { useState } from "react";
-import { Alert, Badge, Button, Drawer, Menu } from "antd";
+import { Alert, Badge, Drawer, Menu } from "antd";
+import { LinkButton } from "@/components/ui/link-button";
 import {
   SearchOutlined, ShoppingOutlined, UserOutlined,
 } from "@ant-design/icons";
@@ -36,6 +37,7 @@ const { About, Contact, Generic } = {
 };
 const PaymentResult = dynamic(() => import("./pages/payment-result"), { loading: RouteLoading });
 const FoundationPage = dynamic(() => import("./pages/foundation").then((module) => module.FoundationPage), { loading: RouteLoading });
+const EventDetail = dynamic(() => import("@/features/foundation/event-detail").then((module) => module.EventDetail), { loading: RouteLoading });
 const CafePage = dynamic(() => import("./pages/cafe").then((module) => module.CafePage), { loading: RouteLoading });
 
 function Header({ cart, open, onMenu, user, authLoading }: { cart: number; open: boolean; onMenu: () => void; user: ReturnType<typeof useAuth>["user"]; authLoading: boolean }) {
@@ -47,15 +49,15 @@ function Header({ cart, open, onMenu, user, authLoading }: { cart: number; open:
       </Link>
       <Menu className="main-nav" mode="horizontal" selectable={false} items={navItems} />
       <div className="header-actions">
-        <Button href="/search" type="text" aria-label="Search" icon={<SearchOutlined />} />
+        <LinkButton href="/search" type="text" aria-label="Search" icon={<SearchOutlined />} />
         {user ? (
-          <Button href="/account" type="text" aria-label="Account" icon={<UserOutlined />} />
+          <LinkButton href="/account" type="text" aria-label="Account" icon={<UserOutlined />} />
         ) : !authLoading ? (
           <Link className="header-login" href="/login">Login</Link>
         ) : null}
-        {/* <Button href="/account/wishlist" type="text" aria-label="Wishlist" icon={<HeartOutlined />} /> */}
+        {/* <LinkButton href="/account/wishlist" type="text" aria-label="Wishlist" icon={<HeartOutlined />} /> */}
         <Badge count={cart} size="small" offset={[-3, 5]}>
-          <Button href="/cart" type="text" aria-label={`Cart, ${cart} items`} icon={<ShoppingOutlined />} />
+          <LinkButton href="/cart" type="text" aria-label={`Cart, ${cart} items`} icon={<ShoppingOutlined />} />
         </Badge>
         {/* <Button className="menu-toggle" type="text" onClick={onMenu}
           aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open}
@@ -196,6 +198,9 @@ export default function SiteApp({ path }: { path: string }) {
   else if (route[0] === "foundation") {
     body = <FoundationPage />;
   }  
+  else if (route[0] === "events" && route[1]) {
+    body = <EventDetail id={route[1]} />;
+  }
   else if (route[0] === "cafe") {
     body = <CafePage />;
   }

@@ -1,3 +1,5 @@
+import { buildEventFormData } from "./event-form-data";
+
 export interface ApiArtist {
   id?: string;
   slug: string;
@@ -230,8 +232,11 @@ function getApiBaseUrl() {
   return "/api";
 }
 
+const REQUEST_TIMEOUT_MS = 20_000;
+const TIMEOUT_MESSAGE = "The server took too long to respond. Please try again.";
+const NETWORK_MESSAGE = "Unable to reach the Niyo Arts API. Check your internet connection and try again.";
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  let response: Response;
   const headers = new Headers(init?.headers);
   if (init?.body && !(typeof FormData !== "undefined" && init.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
@@ -240,36 +245,63 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const accessToken = window.localStorage.getItem(ACCESS_TOKEN_KEY);
     if (accessToken && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${accessToken}`);
   }
-  try {
-    response = await fetch(`${getApiBaseUrl()}${path}`, {
-      ...init,
-      headers,
-      cache: "no-store",
-    });
-  } catch {
-    throw new Error("Unable to reach the Niyo Arts API. Check that the backend is running.");
-  }
 
-  if (response.status === 204) return undefined as T;
-  const body = await response.json().catch(() => null) as {
-    message?: string;
-    errors?: { path: string; message: string }[];
-  } | null;
-  if (!response.ok) {
-    if (response.status === 401 && headers.has("Authorization") && typeof window !== "undefined") {
-      clearAccessToken();
-      window.dispatchEvent(new Event("niyo:auth-expired"));
+  // One controller covers the response headers and the body, and also follows
+  // the caller's signal so a request can be cancelled when its view unmounts.
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, REQUEST_TIMEOUT_MS);
+  const callerSignal = init?.signal;
+  const forwardAbort = () => controller.abort();
+  if (callerSignal?.aborted) controller.abort();
+  callerSignal?.addEventListener("abort", forwardAbort);
+
+  try {
+    let response: Response;
+    try {
+      response = await fetch(`${getApiBaseUrl()}${path}`, {
+        ...init,
+        headers,
+        cache: "no-store",
+        signal: controller.signal,
+      });
+    } catch (reason) {
+      if (callerSignal?.aborted) throw reason;
+      throw new Error(timedOut ? TIMEOUT_MESSAGE : NETWORK_MESSAGE);
     }
-    throw new ApiRequestError(
-      body?.message || `The API request failed (${response.status}).`,
-      body?.errors || [],
-      response.status,
-    );
+
+    if (response.status === 204) return undefined as T;
+    let body: { message?: string; errors?: { path: string; message: string }[] } | null = null;
+    try {
+      body = await response.json();
+    } catch (reason) {
+      if (callerSignal?.aborted && !timedOut) throw reason;
+      if (timedOut) throw new Error(TIMEOUT_MESSAGE);
+      body = null;
+    }
+
+    if (!response.ok) {
+      if (response.status === 401 && headers.has("Authorization") && typeof window !== "undefined") {
+        clearAccessToken();
+        window.dispatchEvent(new Event("niyo:auth-expired"));
+      }
+      throw new ApiRequestError(
+        body?.message || `The API request failed (${response.status}).`,
+        body?.errors || [],
+        response.status,
+      );
+    }
+    if (body === null) {
+      throw new Error("The API returned an invalid JSON response.");
+    }
+    return body as T;
+  } finally {
+    clearTimeout(timer);
+    callerSignal?.removeEventListener("abort", forwardAbort);
   }
-  if (body === null) {
-    throw new Error("The API returned an invalid JSON response.");
-  }
-  return body as T;
 }
 
 export function saveAccessToken(accessToken: string) {
@@ -494,6 +526,12 @@ async function adminUpload<T>(path: string, file: File, fieldName: string, metho
   return request<T>(`/admin${path}`, { method, body });
 }
 
+// Sends JSON when there are no gallery photos; otherwise multipart so the files reach the server.
+function adminEventWrite<T>(path: string, method: "POST" | "PUT", input: Partial<AdminEventInput>, gallery: File[]) {
+  if (gallery.length === 0) return adminRequest<T>(path, method, input);
+  return request<T>(`/admin${path}`, { method, body: buildEventFormData(input, gallery) });
+}
+
 export const adminApi = {
   adminDashboard: {
     overview: () => adminRequest<ApiResponse<AdminDashboardOverview>>("/dashboard"),
@@ -557,9 +595,10 @@ export const adminApi = {
   },
   events: {
     list: () => adminRequest<ApiResponse<ApiEvent[]>>("/events"),
-    create: (input: AdminEventInput) => adminRequest<ApiResponse<ApiEvent>>("/events", "POST", input),
-    update: (id: string, input: Partial<AdminEventInput>) =>
-      adminRequest<ApiResponse<ApiEvent>>(`/events/${encodeURIComponent(id)}`, "PUT", input),
+    create: (input: AdminEventInput, gallery: File[] = []) =>
+      adminEventWrite<ApiResponse<ApiEvent>>("/events", "POST", input, gallery),
+    update: (id: string, input: Partial<AdminEventInput>, gallery: File[] = []) =>
+      adminEventWrite<ApiResponse<ApiEvent>>(`/events/${encodeURIComponent(id)}`, "PUT", input, gallery),
     remove: (id: string) => adminRequest<void>(`/events/${encodeURIComponent(id)}`, "DELETE"),
   },
 };

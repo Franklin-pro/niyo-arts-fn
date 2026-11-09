@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { DependencyList, ReactNode } from "react";
-import { Alert, Badge, Button, Card, Descriptions, Empty, Input, Space, Table, Tag, Typography } from "antd";
+import { Alert, Button, Card, Descriptions, Empty, Input, Space, Table, Tag, Typography } from "antd";
 import type { TableColumnsType } from "antd";
 import { ArrowRightOutlined, PlusOutlined, SearchOutlined } from "@ant-design/icons";
 import type { AdminRecord } from "@/lib/admin-utils";
 import { displayAdminValue, formatAdminDate, formatAdminPrice } from "@/lib/admin-utils";
+import { safeExternalUrl } from "@/lib/safe-url";
 import { StatusChip } from "@/components/admin/status-chip";
 
 export function useAdminResource<T>(load: () => Promise<T>, dependencies: DependencyList) {
@@ -17,6 +18,7 @@ export function useAdminResource<T>(load: () => Promise<T>, dependencies: Depend
 
   useEffect(() => {
     let active = true;
+    setData(null);
     setLoading(true);
     setError("");
     load()
@@ -180,8 +182,8 @@ export function AdminRecordDetails({ row }: { row: AdminRecord }) {
       if (["createdAt", "updatedAt"].includes(key)) shown = formatAdminDate(value);
       if (["status", "paymentStatus", "fulfillmentStatus"].includes(key)) shown = <StatusChip value={String(value ?? "")} />;
       if (["paymentMethod", "paymentProvider"].includes(key)) shown = <Tag>{String(value ?? "").replaceAll("_", " ")}</Tag>;
-      if (key === "paymentUrl" && typeof value === "string") {
-        shown = <a href={value} target="_blank" rel="noreferrer">Open payment link <ArrowRightOutlined /></a>;
+      if (key === "paymentUrl" && safeExternalUrl(value)) {
+        shown = <a href={safeExternalUrl(value) ?? undefined} target="_blank" rel="noreferrer">Open payment link <ArrowRightOutlined /></a>;
       }
       if (key === "shippingAddress" && value && typeof value === "object") {
         shown = Object.entries(value).map(([field, part]) => `${field}: ${String(part)}`).join(", ");

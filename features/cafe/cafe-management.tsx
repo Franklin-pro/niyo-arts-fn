@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import {
-  Alert,
   Button,
   Card,
   Image,
@@ -15,7 +14,8 @@ import type { UploadFile, UploadProps } from "antd";
 import { DeleteOutlined, InboxOutlined, UploadOutlined } from "@ant-design/icons";
 import { AdminFeedback, AdminPageHeader } from "@/features/admin/admin-shared";
 import { adminApi, getCafeMenuPdfUrl } from "@/services/api";
-import type { CafeGalleryImage, CafeMenu } from "@/services/api";
+import { safeExternalUrl } from "@/lib/safe-url";
+import type { CafeGalleryImage } from "@/services/api";
 
 const MAX_MENU_SIZE = 20 * 1024 * 1024;
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
@@ -150,9 +150,9 @@ export function CafeManagement() {
       <AdminFeedback error={error} notice={notice} />
 
       <Card className="adm-antd-card" title="Cafe menu PDF" variant="borderless">
-        {menuUrl ? (
+        {safeExternalUrl(menuUrl) ? (
           <Typography.Paragraph>
-            Current menu: <a href={menuUrl} target="_blank" rel="noopener noreferrer">Open menu PDF</a>
+            Current menu: <a href={safeExternalUrl(menuUrl) ?? undefined} target="_blank" rel="noopener noreferrer">Open menu PDF</a>
           </Typography.Paragraph>
         ) : (
           <Typography.Paragraph type="secondary">No menu PDF has been uploaded.</Typography.Paragraph>

@@ -1,17 +1,17 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { App, Button, Tag } from "antd";
+import { useAuth } from "@/components/site-provider";
+import { getOrder } from "@/services/api";
 import {
-  ArrowRightOutlined,
   CheckOutlined,
   ClockCircleOutlined,
   CloseOutlined,
   CopyOutlined,
   HomeOutlined,
   MinusOutlined,
-  ProfileOutlined,
   ReloadOutlined,
 } from "@ant-design/icons";
 
@@ -80,8 +80,16 @@ function PaymentResultInner() {
   const router = useRouter();
   const [copied, setCopied] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [liveStatus, setLiveStatus] = useState<PaymentStatus | null>(null);
+  const [checkError, setCheckError] = useState("");
+  const { user } = useAuth();
+  const copyTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const status = normalizeStatus(
+  useEffect(() => () => clearTimeout(copyTimer.current), []);
+
+  // The URL only says how the gateway redirected the visitor. After a refresh, the
+  // order's stored payment status takes over.
+  const status = liveStatus ?? normalizeStatus(
     searchParams.get("status") || searchParams.get("payment")
   );
   const txRef = searchParams.get("tx_ref");
@@ -104,15 +112,29 @@ function PaymentResultInner() {
       await navigator.clipboard.writeText(baseOrderReference);
       setCopied(true);
       message.success("Order reference copied.");
-      setTimeout(() => setCopied(false), 1800);
+      clearTimeout(copyTimer.current);
+      copyTimer.current = setTimeout(() => setCopied(false), 1800);
     } catch (reason) {
       message.error(reason instanceof Error ? reason.message : "Unable to copy the order reference.");
     }
   };
 
-  const refresh = () => {
+  const refresh = async () => {
+    if (!baseOrderReference) return;
+    if (!user) {
+      setCheckError("Sign in to see the latest payment status for this order.");
+      return;
+    }
     setRefreshing(true);
-    window.location.reload();
+    setCheckError("");
+    try {
+      const { data } = await getOrder(baseOrderReference);
+      setLiveStatus(normalizeStatus(data.paymentStatus));
+    } catch (reason) {
+      setCheckError(reason instanceof Error ? reason.message : "Unable to check the payment status.");
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   return (
@@ -176,13 +198,16 @@ function PaymentResultInner() {
               {status === "pending" && (
                 <Button
                   type="primary"
-                  onClick={refresh}
+                  onClick={() => void refresh()}
                   loading={refreshing}
                   block
                   icon={!refreshing ? <ReloadOutlined /> : undefined}
                 >
                   {refreshing ? "Checking…" : "Check payment status"}
                 </Button>
+              )}
+              {checkError && (
+                <p role="alert" className="text-center text-sm text-rose-700">{checkError}</p>
               )}
 
               {(status === "failed" || status === "cancelled") && (

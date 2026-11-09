@@ -8,7 +8,13 @@ import { AdminPageHeader, useAdminResource } from "@/features/admin/admin-shared
 import { StatusChip } from "@/components/admin/status-chip";
 import { formatAdminDate, formatAdminPrice } from "@/lib/admin-utils";
 import { adminApi, type AdminDashboardOverview } from "@/services/api";
-import { OrderCharts } from "@/components/order-charts";
+import dynamic from "next/dynamic";
+
+// Recharts is large and only the dashboard uses it, so load it on demand.
+const OrderCharts = dynamic(() => import("@/components/order-charts").then((module) => module.OrderCharts), {
+  ssr: false,
+  loading: () => <Skeleton active />,
+});
 
 export function DashboardOverview() {
   const { user } = useAuth();

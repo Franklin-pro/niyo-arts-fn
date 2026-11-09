@@ -9,23 +9,9 @@ import { AntdProvider } from '@/components/ui/antd-provider'
 export const metadata: Metadata = {
   title: 'Niyo Arts Center and Café — Kigali, Rwanda',
   description: 'Visit Niyo Arts Center and Café in Kigali: a gallery for Rwandan creative artists and a café serving coffee from Rwanda.',
-  generator: 'v0.app',
   icons: {
-    icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
-    ],
-    apple: '/apple-icon.png',
+    icon: '/niyo-arts-logo.png',
+    apple: '/niyo-arts-logo.png',
   },
 }
 

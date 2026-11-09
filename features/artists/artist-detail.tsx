@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Avatar, Button, Card, Descriptions, Empty, Image, Space, Tag, Typography } from "antd";
+import { Avatar, Button, Card, Empty, Image, Space, Tag, Typography } from "antd";
 import { ArrowLeftOutlined, EnvironmentOutlined, EditOutlined, PictureOutlined, UserOutlined } from "@ant-design/icons";
 import { AdminFeedback, AdminPageHeader, useAdminResource } from "@/features/admin/admin-shared";
 import { formatAdminDate, formatAdminPrice, toAdminRows } from "@/lib/admin-utils";
