@@ -260,6 +260,7 @@ export function AccountPage({ mode }: { mode: Mode }) {
     if (mode !== "reset-password") return;
     const token = new URLSearchParams(window.location.search).get("token");
     if (token) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the reset token from the URL, which is only available in the browser
       setForm((current) => ({ ...current, token }));
       setTokenFromUrl(true);
     }

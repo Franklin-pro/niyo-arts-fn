@@ -7,7 +7,7 @@ import { ArrowLeftOutlined, EditOutlined, PictureOutlined, UserOutlined } from "
 import { AdminFeedback, AdminPageHeader, useAdminResource } from "@/features/admin/admin-shared";
 import { toAdminRows, formatAdminDate, formatAdminPrice } from "@/lib/admin-utils";
 import type { AdminRecord } from "@/lib/admin-utils";
-import { adminApi } from "@/services/api";
+import { adminApi, getProductGallery } from "@/services/api";
 import { safeExternalUrl } from "@/lib/safe-url";
 
 const EMPTY = "—";
@@ -66,7 +66,7 @@ function detailValue(key: string, value: unknown, currency: unknown) {
 type ImageView = { key: string; label: string; src: string };
 
 export function ProductDetail({ slug }: { slug: string }) {
-  const [activeKey, setActiveKey] = useState("front");
+  const [activeKey, setActiveKey] = useState("image-0");
   const [failedUrls, setFailedUrls] = useState<string[]>([]);
   const { data: product, error, loading } = useAdminResource(
     () => adminApi.products.list().then(({ data: products }) =>
@@ -91,13 +91,12 @@ export function ProductDetail({ slug }: { slug: string }) {
   const artistId = text(product?.artistId || artist?.id, "");
   const artistImage = imageUrl(artist?.imageUrl);
   const mainImage = imageUrl(product?.imageUrl);
-  const imageSet = asRecord(product?.images);
-
-  const views: ImageView[] = [
-    { key: "front", label: "Front", src: imageUrl(imageSet?.front) || mainImage },
-    { key: "right", label: "Right", src: imageUrl(imageSet?.right) },
-    { key: "left", label: "Left", src: imageUrl(imageSet?.left) },
-  ].filter((view): view is ImageView => Boolean(view.src));
+  const gallery = getProductGallery({ images: product?.images as never, imageUrl: mainImage });
+  const views: ImageView[] = gallery.map((src, index) => ({
+    key: `image-${index}`,
+    label: index === 0 ? "Front" : `Image ${index + 1}`,
+    src,
+  }));
 
   const activeView = views.find((view) => view.key === activeKey) ?? views[0];
   const activeFailed = activeView ? failedUrls.includes(activeView.src) : false;
@@ -165,9 +164,7 @@ export function ProductDetail({ slug }: { slug: string }) {
                       className="adm-pd-thumb"
                       onClick={() => setActiveKey(view.key)}
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={view.src} alt="" />
-                      <span>{view.label}</span>
                     </button>
                   ))}
                 </div>

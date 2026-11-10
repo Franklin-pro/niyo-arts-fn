@@ -179,6 +179,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
     let active = true;
     const token = getSavedAccessToken();
     if (!token) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the saved token lives in localStorage, which only exists in the browser
       setAuthLoading(false);
       return () => { active = false; };
     }
@@ -203,6 +204,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
     if (!user) {
       // Guest: the cart lives in localStorage. Always start from a clean slate so
       // a previous account's items are never shown.
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the guest cart is restored from localStorage, which only exists in the browser
       setCartLoading(false);
       setCartId(null);
       setItems([]);

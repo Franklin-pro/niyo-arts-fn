@@ -22,6 +22,8 @@ export interface ApiCollection {
   products: ApiProduct[];
 }
 
+export type CafeMenuType = "food" | "drinks";
+
 export interface CafeMenu {
   id?: string;
   url?: string;
@@ -34,9 +36,10 @@ export interface CafeMenu {
 
 export type CafeMenuResponse = CafeMenu | CafeMenu[] | string;
 
-export function getCafeMenuPdfUrl(menu: CafeMenuResponse) {
+export function getCafeMenuPdfUrl(menu: CafeMenuResponse | undefined | null, type?: CafeMenuType) {
+  if (!menu) return "";
   if (typeof menu === "string") return menu;
-  const currentMenu = Array.isArray(menu) ? menu[0] : menu;
+  const currentMenu = Array.isArray(menu) ? (type ? menu.find((item) => item.id === type) : menu[0]) : menu;
   return currentMenu?.pdfUrl || currentMenu?.url || currentMenu?.menuUrl || "";
 }
 
@@ -45,6 +48,8 @@ export interface CafeGalleryImage {
   url?: string;
   imageUrl?: string;
   alt?: string;
+  status?: "draft" | "approved";
+  createdAt?: string;
 }
 
 export interface ApiEvent {
@@ -69,26 +74,44 @@ export interface ApiProduct {
   slug: string;
   title: string;
   artist: Pick<ApiArtist, "slug" | "name" | "location" | "medium" | "imageUrl"> | null;
-  type: string;
-  category: string;
+  type?: string;
+  medium?: string;
+  category?: string;
+  kind?: "physical" | "digital";
   price: number;
   currency: string;
   imageUrl: string;
-  images?: ProductImages;
+  images?: ProductImages | null;
   size?: string;
   description: string;
+  status?: ProductStatus;
+  availability?: ProductAvailability;
 }
 
+export type ProductStatus = "draft" | "published";
+export type ProductAvailability = "available" | "sold";
+
+// Older products may still carry right/left views, or no images object at all.
 export interface ProductImages {
   front: string;
-  right: string;
-  left: string;
+  others?: string[];
+  right?: string;
+  left?: string;
 }
 
 export interface ProductImageFiles {
   front: File;
-  right: File;
-  left: File;
+  others?: File[];
+}
+
+/** Front image first, then the extra views, then legacy right/left; falls back to imageUrl. */
+export function getProductGallery(product: { images?: ProductImages | null; imageUrl?: string }): string[] {
+  const images = product.images;
+  if (!images) return product.imageUrl ? [product.imageUrl] : [];
+  const gallery = [images.front, ...(images.others ?? []), images.right, images.left].filter(
+    (url): url is string => Boolean(url),
+  );
+  return gallery.length ? gallery : product.imageUrl ? [product.imageUrl] : [];
 }
 
 export interface ProductQuery {
@@ -379,7 +402,7 @@ export async function getCollection(slug: string) {
 }
 
 export async function getCafeMenu() {
-  return request<ApiResponse<CafeMenuResponse>>("/cafe/menu");
+  return request<ApiResponse<CafeMenu[]>>("/cafe/menu");
 }
 
 export async function getCafeGallery() {
@@ -484,20 +507,33 @@ export interface AdminProductInput {
   slug: string;
   title: string;
   artistId: string;
-  type: string;
-  category: string;
+  medium: string;
+  category?: string;
   price: number;
   currency: string;
-  images?: ProductImages;
+  kind?: "physical" | "digital";
   size?: string;
   description: string;
+  status?: ProductStatus;
+  availability?: ProductAvailability;
+}
+
+/** Builds the multipart body; only fields that are set are sent, and no imageUrl/images. */
+function buildProductFormData(input: Partial<AdminProductInput>, files: Partial<ProductImageFiles>) {
+  const body = new FormData();
+  Object.entries(input).forEach(([key, value]) => {
+    if (value === undefined || value === null || key === "imageUrl" || key === "images") return;
+    body.append(key, String(value));
+  });
+  if (files.front) body.append("front", files.front);
+  files.others?.forEach((file) => body.append("others", file));
+  return body;
 }
 
 export interface AdminArtistInput {
   slug: string;
   name: string;
   location: string;
-  medium: string;
   bio: string;
   imageUrl?: string;
 }
@@ -538,14 +574,19 @@ export const adminApi = {
   },
   products: {
     list: () => adminRequest<ApiResponse<ApiProduct[]>>("/products"),
-    create: (input: AdminProductInput) => adminRequest<ApiResponse<ApiProduct>>("/products", "POST", input),
-    update: (slug: string, input: Partial<AdminProductInput>) =>
-      adminRequest<ApiResponse<ApiProduct>>(`/products/${encodeURIComponent(slug)}`, "PUT", input),
+    create: (input: AdminProductInput, files: ProductImageFiles) =>
+      request<ApiResponse<ApiProduct>>("/admin/products", { method: "POST", body: buildProductFormData(input, files) }),
+    update: (slug: string, input: Partial<AdminProductInput>, files: Partial<ProductImageFiles> = {}) =>
+      request<ApiResponse<ApiProduct>>(`/admin/products/${encodeURIComponent(slug)}`, {
+        method: "PUT",
+        body: buildProductFormData(input, files),
+      }),
+    setStatus: (slug: string, status: ProductStatus) =>
+      adminRequest<ApiResponse<ApiProduct>>(`/products/${encodeURIComponent(slug)}/status`, "PATCH", { status }),
+    setAvailability: (slug: string, availability: ProductAvailability) =>
+      adminRequest<ApiResponse<ApiProduct>>(`/products/${encodeURIComponent(slug)}/availability`, "PATCH", { availability }),
     uploadImages: (files: ProductImageFiles) => {
-      const body = new FormData();
-      body.append("front", files.front);
-      body.append("right", files.right);
-      body.append("left", files.left);
+      const body = buildProductFormData({}, files);
       return request<ApiResponse<{ images: ProductImages }>>("/admin/products/images", {
         method: "POST",
         body,
@@ -583,13 +624,22 @@ export const adminApi = {
   },
   cafe: {
     menu: {
-      get: () => adminRequest<ApiResponse<CafeMenuResponse>>("/cafe/menu"),
-      upload: (file: File) => adminUpload<ApiResponse<CafeMenu>>("/cafe/menu", file, "menu"),
-      replace: (file: File) => adminUpload<ApiResponse<CafeMenu>>("/cafe/menu", file, "menu", "PUT"),
+      get: () => adminRequest<ApiResponse<CafeMenu[]>>("/cafe/menu"),
+      upload: (type: CafeMenuType, file: File) =>
+        adminUpload<ApiResponse<CafeMenu>>(`/cafe/menu/${type}`, file, "menu"),
+      replace: (type: CafeMenuType, file: File) =>
+        adminUpload<ApiResponse<CafeMenu>>(`/cafe/menu/${type}`, file, "menu", "PUT"),
     },
     gallery: {
-      list: () => adminRequest<ApiResponse<CafeGalleryImage[]>>("/cafe/gallery"),
-      upload: (file: File) => adminUpload<ApiResponse<CafeGalleryImage>>("/cafe/gallery", file, "image"),
+      list: (status?: "draft" | "approved") =>
+        adminRequest<ApiResponse<CafeGalleryImage[]>>(`/cafe/gallery${status ? `?status=${status}` : ""}`),
+      upload: (files: File[]) => {
+        const body = new FormData();
+        files.forEach((file) => body.append("images", file));
+        return request<ApiResponse<CafeGalleryImage[]>>("/admin/cafe/gallery", { method: "POST", body });
+      },
+      setStatus: (ids: string[], status: "draft" | "approved") =>
+        adminRequest<ApiResponse<{ updated: number; status: string }>>("/cafe/gallery/status", "PATCH", { ids, status }),
       remove: (id: string) => adminRequest<void>(`/cafe/gallery/${encodeURIComponent(id)}`, "DELETE"),
     },
   },

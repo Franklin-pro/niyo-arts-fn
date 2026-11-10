@@ -3,15 +3,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Button, Form, Input } from "antd";
+import { Button, Form, Input, Select, Space, Tag } from "antd";
 import { CloudinaryImageUpload } from "@/components/admin/cloudinary-image-upload";
 import { AdminFeedback, AdminPageHeader, useAdminResource } from "@/features/admin/admin-shared";
 import { slugFromTitle } from "@/lib/admin-utils";
 import { adminApi } from "@/services/api";
 import type { AdminCollectionInput } from "@/services/api";
 
-type CollectionFormValues = Omit<AdminCollectionInput, "productSlugs"> & { productSlugs: string };
-const EMPTY: CollectionFormValues = { slug: "", title: "", line: "", description: "", imageUrl: "", productSlugs: "" };
+type CollectionFormValues = AdminCollectionInput;
+const EMPTY: CollectionFormValues = { slug: "", title: "", line: "", description: "", imageUrl: "", productSlugs: [] };
 
 export function CollectionForm({ slug }: { slug?: string }) {
   const router = useRouter();
@@ -19,6 +19,10 @@ export function CollectionForm({ slug }: { slug?: string }) {
   const { data: initial, error: loadError, loading } = useAdminResource(
     () => slug ? adminApi.collections.get(slug).then(({ data }) => data) : Promise.resolve(null),
     [slug],
+  );
+  const { data: products, error: productsError } = useAdminResource(
+    () => adminApi.products.list().then(({ data }) => data),
+    [],
   );
   const [slugFollowsTitle, setSlugFollowsTitle] = useState(!slug);
   const [error, setError] = useState("");
@@ -30,15 +34,12 @@ export function CollectionForm({ slug }: { slug?: string }) {
     form.setFieldsValue({
       slug: String(initial.slug || ""), title: String(initial.title || ""),
       line: String(initial.line || ""), description: String(initial.description || ""),
-      imageUrl: String(initial.imageUrl || ""), productSlugs: products.join(", "),
+      imageUrl: String(initial.imageUrl || ""), productSlugs: products,
     });
   }, [form, initial]);
   const save = async (values: CollectionFormValues) => {
     setBusy(true); setError("");
-    const input: AdminCollectionInput = {
-      ...values,
-      productSlugs: values.productSlugs.split(",").map((productSlug) => productSlug.trim()).filter(Boolean),
-    };
+    const input: AdminCollectionInput = { ...values, productSlugs: values.productSlugs ?? [] };
     try {
       if (slug) await adminApi.collections.update(slug, input);
       else await adminApi.collections.create(input);
@@ -70,8 +71,34 @@ export function CollectionForm({ slug }: { slug?: string }) {
         <CloudinaryImageUpload disabled={busy} onUploadingChange={setUploading} />
       </Form.Item>
       <Form.Item name="description" label="Description" className="adm-feature-form-wide" rules={[{ required: true }]}><Input.TextArea rows={5} placeholder="Enter collection description" /></Form.Item>
-      <Form.Item name="productSlugs" label="Product slugs" className="adm-feature-form-wide" extra="Separate active product slugs with commas.">
-        <Input placeholder="blue-vase, woven-basket" />
+      <Form.Item name="productSlugs" label="Artworks" className="adm-feature-form-wide"
+        validateStatus={productsError ? "error" : undefined} help={productsError || undefined}
+        extra="Search and pick artworks. Draft artworks are hidden on the public site until published.">
+        <Select
+          mode="multiple"
+          allowClear
+          showSearch
+          optionFilterProp="search"
+          loading={!products && !productsError}
+          placeholder="Select artworks"
+          options={[
+            ...(products ?? []).map((product) => ({
+              value: product.slug,
+              search: `${product.title} ${product.slug}`,
+              label: (
+                <Space size={6}>
+                  <span>{product.title}</span>
+                  {product.status === "draft" && <Tag color="orange">Draft</Tag>}
+                  {product.availability === "sold" && <Tag color="red">Sold</Tag>}
+                </Space>
+              ),
+            })),
+            // Keep slugs already in the collection that are missing from the product list.
+            ...(form.getFieldValue("productSlugs") ?? [])
+              .filter((value: string) => !(products ?? []).some((product) => product.slug === value))
+              .map((value: string) => ({ value, search: value, label: `${value} (not found)` })),
+          ]}
+        />
       </Form.Item>
       <Form.Item className="adm-feature-form-actions"><Button type="primary" htmlType="submit" loading={busy} disabled={uploading}>Save collection</Button></Form.Item>
     </Form>

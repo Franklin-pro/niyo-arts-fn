@@ -15,12 +15,22 @@ export function useAdminResource<T>(load: () => Promise<T>, dependencies: Depend
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [previousDependencies, setPreviousDependencies] = useState(dependencies);
 
-  useEffect(() => {
-    let active = true;
+  // When the inputs change, reset during render (React's supported alternative to
+  // setting state in an effect) so the old record is never shown for the new inputs.
+  if (
+    previousDependencies.length !== dependencies.length ||
+    previousDependencies.some((value, index) => !Object.is(value, dependencies[index]))
+  ) {
+    setPreviousDependencies(dependencies);
     setData(null);
     setLoading(true);
     setError("");
+  }
+
+  useEffect(() => {
+    let active = true;
     load()
       .then((result) => { if (active) setData(result); })
       .catch((reason: unknown) => {
@@ -71,6 +81,7 @@ export function AdminList({
   subtitle,
   image,
   controls,
+  extraColumns = [],
 }: {
   title: string;
   singular: string;
@@ -83,6 +94,8 @@ export function AdminList({
   subtitle?: (row: AdminRecord) => string;
   image?: (row: AdminRecord) => string;
   controls?: (row: AdminRecord) => ReactNode;
+  /** Extra table columns, shown between the record and the created date. */
+  extraColumns?: TableColumnsType<AdminRecord>;
 }) {
   const [query, setQuery] = useState("");
   const visibleRows = (rows ?? []).filter((row) => {
@@ -117,6 +130,7 @@ export function AdminList({
     //     return location ? <Typography.Text>{location}</Typography.Text> : <Typography.Text type="secondary">—</Typography.Text>;
     //   },
     // },
+    ...extraColumns,
     {
       title: "Created",
       key: "createdAt",

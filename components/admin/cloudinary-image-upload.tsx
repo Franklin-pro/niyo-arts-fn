@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Alert, Upload } from "antd";
 import type { UploadFile, UploadProps } from "antd";
 import { InboxOutlined } from "@ant-design/icons";
@@ -14,6 +14,10 @@ type CloudinaryImageUploadProps = {
   disabled?: boolean;
   onUploadingChange?: (uploading: boolean) => void;
 };
+
+function currentImageList(value?: string): UploadFile[] {
+  return value ? [{ uid: "current-image", name: "Current image", status: "done", url: value, thumbUrl: value }] : [];
+}
 
 function getCloudinaryError(payload: unknown) {
   if (!payload || typeof payload !== "object" || !("error" in payload)) return "";
@@ -35,18 +39,15 @@ export function CloudinaryImageUpload({
   disabled = false,
   onUploadingChange,
 }: CloudinaryImageUploadProps) {
-  const [fileList, setFileList] = useState<UploadFile[]>([]);
+  const [fileList, setFileList] = useState<UploadFile[]>(() => currentImageList(value));
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    setFileList(value ? [{
-      uid: "current-image",
-      name: "Current image",
-      status: "done",
-      url: value,
-      thumbUrl: value,
-    }] : []);
-  }, [value]);
+  const [previousValue, setPreviousValue] = useState(value);
+  // Follow the form value during render instead of in an effect.
+  if (previousValue !== value) {
+    setPreviousValue(value);
+    setFileList(currentImageList(value));
+  }
 
   const beforeUpload: NonNullable<UploadProps["beforeUpload"]> = (file) => {
     if (!file.type.startsWith("image/")) {

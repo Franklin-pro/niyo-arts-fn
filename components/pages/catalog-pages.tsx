@@ -31,6 +31,11 @@ export function ProductCard({ p, onAdd, adding }: { p: Product; onAdd: (p: Produ
   return (
     <article className="art-card">
       <div className="art-image">
+        {p.sold && (
+          <span style={{ position: "absolute", top: 12, left: 12, zIndex: 2, background: "#b42318", color: "#fff", padding: "2px 10px", fontSize: 12, letterSpacing: 1, textTransform: "uppercase" }}>
+            Sold
+          </span>
+        )}
         <Link href={`/shop/${p.slug}`}>
           <img className="art-img-main" src={p.image} alt={p.title} loading="lazy" decoding="async" />
           {p.artistImage && (
@@ -67,10 +72,10 @@ export function ProductCard({ p, onAdd, adding }: { p: Product; onAdd: (p: Produ
           <strong>{formatPrice(p.price, p.currency)}</strong>
         </div>
       </Link>
-      <Button className="quick-add" type="primary" loading={isAdding} disabled={isAdding}
+      <Button className="quick-add" type="primary" loading={isAdding} disabled={isAdding || p.sold}
         onClick={() => { void handleAdd(); }}
-        icon={!isAdding ? <ArrowUpOutlined /> : undefined}>
-        {isAdding ? "Adding…" : "Add & checkout"}
+        icon={!isAdding && !p.sold ? <ArrowUpOutlined /> : undefined}>
+        {p.sold ? "Sold" : isAdding ? "buying…" : "Buy Now"}
       </Button>
     </article>
   );
@@ -93,10 +98,17 @@ export function Listing({ mode = "shop", onAdd, adding }: { mode?: string; onAdd
     return () => clearTimeout(timer);
   }, [query]);
 
-  useEffect(() => {
-    let current = true;
+  // Show the loading state as soon as the filters change (reset during render, not in the effect).
+  const requestKey = JSON.stringify([debouncedQuery, category, sort, page]);
+  const [loadedKey, setLoadedKey] = useState(requestKey);
+  if (loadedKey !== requestKey) {
+    setLoadedKey(requestKey);
     setLoading(true);
     setError("");
+  }
+
+  useEffect(() => {
+    let current = true;
     const queryParams: ProductQuery = {
       q: debouncedQuery || undefined,
       category: category === "All" ? undefined : category,
@@ -171,7 +183,7 @@ export function Listing({ mode = "shop", onAdd, adding }: { mode?: string; onAdd
 export function ProductPage({ slug, onAdd, adding }: { slug: string; onAdd: (p: Product) => Promise<void>; adding: boolean }) {
   const { message } = App.useApp();
   const [addPending, setAddPending] = useState(false);
-  const [selectedImageView, setSelectedImageView] = useState("front");
+  const [selectedImageView, setSelectedImageView] = useState("image-0");
   const { data: p, error, loading } = useResource(
     () => getProduct(slug).then((result) => toProduct(result.data)),
     [slug],
@@ -200,17 +212,14 @@ export function ProductPage({ slug, onAdd, adding }: { slug: string; onAdd: (p: 
       </section>
     );
 
-  const productImages = (p.images
-    ? [
-        { view: "front", label: "Front", src: p.images.front },
-        { view: "right", label: "Right", src: p.images.right },
-        { view: "left", label: "Left", src: p.images.left },
-      ]
-    : [{ view: "front", label: "Front", src: p.image }]
-  ).filter((image) => image.src);
+  const productImages = p.gallery.map((src, index) => ({
+    view: `image-${index}`,
+    label: index === 0 ? "Front" : `View ${index + 1}`,
+    src,
+  }));
   // A product without any image URL still renders, using the neutral placeholder.
   const selectedImage = productImages.find((image) => image.view === selectedImageView) || productImages[0]
-    || { view: "front", label: "Front", src: "/placeholder.jpg" };
+    || { view: "image-0", label: "Front", src: "/placeholder.jpg" };
 
   return (
     <section className="product-page">
@@ -235,8 +244,7 @@ export function ProductPage({ slug, onAdd, adding }: { slug: string; onAdd: (p: 
                   aria-pressed={selectedImage.view === image.view}
                   onClick={() => setSelectedImageView(image.view)}
                 >
-                  <img src={image.src} alt="" />
-                  <span>{image.label}</span>
+                  <img src={image.src} alt="image" />
                 </button>
               ))}
             </div>
@@ -245,7 +253,7 @@ export function ProductPage({ slug, onAdd, adding }: { slug: string; onAdd: (p: 
 
         {/* ---------- Info ---------- */}
         <div className="product-info">
-          <p className="product-type">{p.type}</p>
+          <p className="product-type">{p.type}{p.sold && <strong style={{ marginLeft: 12, color: "#b42318" }}>Sold</strong>}</p>
           <h1>{p.title}</h1>
           <p className="artist-name">
             by {p.artistSlug ? <Link href={`/artists/${p.artistSlug}`}>{p.artist}</Link> : p.artist}
@@ -261,13 +269,15 @@ export function ProductPage({ slug, onAdd, adding }: { slug: string; onAdd: (p: 
               type="primary"
               size="large"
               loading={isAdding}
-              disabled={isAdding}
+              disabled={isAdding || p.sold}
               onClick={() => { void handleAdd(); }}
-              icon={!isAdding ? <ArrowUpOutlined /> : undefined}
+              icon={!isAdding && !p.sold ? <ArrowUpOutlined /> : undefined}
             >
-              {isAdding ? "Adding…" : "Add & checkout"}
+              {p.sold ? "Sold" : isAdding ? "Buying…" : "Buy Now"}
             </Button>
-            <p className="product-buy-note">Ships within 3–5 business days. Secure checkout.</p>
+            <p className="product-buy-note">
+              {p.sold ? "This work has been sold." : "Ships within 3–5 business days. Secure checkout."}
+            </p>
           </div>
 
           <div className="product-section">
@@ -277,22 +287,12 @@ export function ProductPage({ slug, onAdd, adding }: { slug: string; onAdd: (p: 
 
           <dl className="product-facts">
             <div><dt>Type</dt><dd>{p.type}</dd></div>
+              {p.size && <div><dt>Size</dt><dd>{p.size}</dd></div>}
             <div>
               <dt>Artist</dt>
               <dd>{p.artistSlug ? <Link href={`/artists/${p.artistSlug}`}>{p.artist}</Link> : p.artist}</dd>
             </div>
-            {p.size && <div><dt>Size</dt><dd>{p.size}</dd></div>}
-            {productImages.length > 1 && (
-              <div><dt>Views</dt><dd>{productImages.map((image) => image.label).join(", ")}</dd></div>
-            )}
           </dl>
-
-          <div className="accordions">
-            <details open>
-              <summary>Delivery & returns <DownOutlined /></summary>
-              <p>Carefully packed and dispatched within 3–5 business days.</p>
-            </details>
-          </div>
         </div>
       </div>
     </section>
