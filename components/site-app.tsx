@@ -45,7 +45,7 @@ function Header({ cart, open, onMenu, user, authLoading }: { cart: number; open:
   return (
     <header className="site-header">
       <Link className="wordmark" href="/" aria-label="Niyo Arts home">
-        <Image className="brand-logo" src="/niyo-art-white.png" alt="Niyo Arts Gallery" width={250} height={143} priority />
+        <Image className="brand-logo" src="/niyo-arts-rn.png" alt="Niyo Arts Gallery" width={250} height={143} priority />
       </Link>
       <Menu className="main-nav" mode="horizontal" selectable={false} items={navItems} />
       <div className="header-actions">
@@ -75,7 +75,7 @@ function Footer() {
     <footer className="site-footer">
       <div>
         <Link className="wordmark footer-wordmark" href="/" aria-label="Niyo Arts home">
-          <Image className="brand-logo footer-brand-logo" src="/niyo-arts-logo.png" alt="Niyo Arts Gallery" width={250} height={143} />
+          <Image className="brand-logo footer-brand-logo" src="/niyo-arts-rn.png" alt="Niyo Arts Gallery" width={250} height={143} />
         </Link>
         <p>Art Center and Café · Kigali, Rwanda</p>
       </div>
