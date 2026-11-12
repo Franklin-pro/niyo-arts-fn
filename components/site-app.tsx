@@ -51,7 +51,11 @@ function Header({ cart, open, onMenu, user, authLoading }: { cart: number; open:
       <div className="header-actions">
         <LinkButton href="/search" type="text" aria-label="Search" icon={<SearchOutlined />} />
         {user ? (
-          <LinkButton href="/account" type="text" aria-label="Account" icon={<UserOutlined />} />
+          user.role === "admin" ? (
+            <LinkButton href="/admin" type="text" aria-label="Admin dashboard" icon={<UserOutlined />} />
+          ) : (
+            <LinkButton href="/account" type="text" aria-label="Account" icon={<UserOutlined />} />
+          )
         ) : !authLoading ? (
           <Link className="header-login" href="/login">Login</Link>
         ) : null}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Button, Form, Input, InputNumber, Modal, Select, Space, Upload } from "antd";
+import { Alert, Button, Divider, Form, Input, InputNumber, Modal, Select, Space, Upload } from "antd";
 import type { UploadFile, UploadProps } from "antd";
 import { ArrowLeftOutlined, InboxOutlined, PlusOutlined } from "@ant-design/icons";
 import { CloudinaryImageUpload } from "@/components/admin/cloudinary-image-upload";
@@ -56,6 +56,7 @@ export function ProductForm({ slug }: { slug?: string }) {
   const currencies = ALL_CURRENCIES;
   const [artistsVersion, setArtistsVersion] = useState(0);
   const [artistModalOpen, setArtistModalOpen] = useState(false);
+  const [artistDropdownOpen, setArtistDropdownOpen] = useState(false);
   const [artistForm] = Form.useForm<AdminArtistInput>();
   const [artistBusy, setArtistBusy] = useState(false);
   const [artistUploading, setArtistUploading] = useState(false);
@@ -193,6 +194,9 @@ export function ProductForm({ slug }: { slug?: string }) {
         <Form.Item name="slug" label="Slug" rules={[{ required: true }, { max: 180 }]}><Input placeholder="Enter product slug" /></Form.Item>
     
         <Form.Item name="medium" label="Medium" rules={[{ required: true }]}><Input placeholder="Enter product medium (e.g. Oil on canvas)" /></Form.Item>
+         <Form.Item name="size" label="Size" extra="For example: 30 x 40 cm">
+          <Input maxLength={120} placeholder="30 x 40 cm" />
+        </Form.Item>
         <Form.Item name="price" label="Price" rules={[{ required: true, type: "number", min: 0 }]}><InputNumber min={0} precision={2} className="w-full" /></Form.Item>
         <Form.Item name="currency" label="Currency" rules={[{ required: true }]}>
           <Select
@@ -206,9 +210,6 @@ export function ProductForm({ slug }: { slug?: string }) {
                 : []),
             ]}
           />
-        </Form.Item>
-        <Form.Item name="size" label="Size" extra="For example: 30 x 40 cm">
-          <Input maxLength={120} placeholder="30 x 40 cm" />
         </Form.Item>
             <Form.Item label="Artist" required>
           <Space.Compact style={{ width: "100%" }}>
@@ -224,9 +225,25 @@ export function ProductForm({ slug }: { slug?: string }) {
                     : []),
                 ]}
                 placeholder="Select an artist"
+                open={artistDropdownOpen}
+                onOpenChange={setArtistDropdownOpen}
+                popupRender={(menu) => (
+                  <>
+                    <Button
+                      type="text"
+                      block
+                      icon={<PlusOutlined />}
+                      style={{ textAlign: "left" }}
+                      onClick={() => { setArtistDropdownOpen(false); setArtistModalOpen(true); }}
+                    >
+                      Add new artist
+                    </Button>
+                    <Divider style={{ margin: "4px 0 8px" }} />
+                    {menu}
+                  </>
+                )}
               />
             </Form.Item>
-            <Button icon={<PlusOutlined />} onClick={() => setArtistModalOpen(true)}>New artist</Button>
           </Space.Compact>
         </Form.Item>
         <Form.Item label="Front image" className="adm-feature-form-wide" required={!slug}

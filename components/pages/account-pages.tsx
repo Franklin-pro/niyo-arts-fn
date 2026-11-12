@@ -415,8 +415,8 @@ export function AccountPage({ mode }: { mode: Mode }) {
         setMessage("Your password has been changed. You can now sign in with it.");
         setDone(true);
       } else {
-        await login(form.email.trim(), form.password);
-        router.replace(safeReturnTo());
+        const signedIn = await login(form.email.trim(), form.password);
+        router.replace(signedIn.role === "admin" ? "/admin" : safeReturnTo());
       }
     } catch (reason) {
       setError(

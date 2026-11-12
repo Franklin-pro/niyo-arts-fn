@@ -346,22 +346,121 @@ em { font-style: italic; }
 @media (min-width: 600px) { .section-heading { flex-direction: row; align-items: flex-end; justify-content: space-between; } }
 
 /* ---------- Home collections ---------- */
-.collection-section, .works-section { padding-block: clamp(3rem, 6vw, 5.5rem); }
-.collection-grid { display: grid; gap: 1.5rem; grid-template-columns: 1fr; }
-.collection-card { display: block; }
-.collection-image { position: relative; overflow: hidden; aspect-ratio: 4 / 3; background: var(--placeholder); border-radius: var(--r-md); }
-.collection-card-tall .collection-image { aspect-ratio: 4 / 5; }
-.collection-image img, .art-image img { width: 100%; height: 100%; object-fit: cover; transition: transform .9s var(--ease); }
-.collection-card:hover img, .art-card:hover .art-img-main { transform: scale(1.04); }
-.collection-meta { display: grid; grid-template-columns: 1fr auto; gap: .25rem 1rem; align-items: center; padding: 1.1rem .25rem .25rem; }
-.collection-meta p { grid-column: 1; color: var(--muted); font-size: .82rem; }
-.collection-meta h3 { grid-column: 1; font-family: var(--serif); font-size: clamp(1.3rem, 2.2vw, 1.75rem); font-weight: 400; letter-spacing: -.02em; line-height: 1.15; }
-.collection-meta svg { grid-column: 2; grid-row: 1 / span 2; width: 2.5rem; height: 2.5rem; padding: .7rem; border: 1px solid var(--line-2); border-radius: 50%; transition: background .25s, color .25s, border-color .25s; }
-.collection-card:hover .collection-meta svg { background: var(--ink); border-color: var(--ink); color: #fff; }
+.collection-section,
+.works-section { padding-block: clamp(3rem, 6vw, 5.5rem); }
+
+.collection-grid {
+  display: grid;
+  gap: clamp(1.25rem, 2.5vw, 2rem);
+  grid-template-columns: 1fr;
+}
+
+.collection-empty { padding: 3rem 0; }
+
+/* Card */
+.collection-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.collection-image {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  background: var(--placeholder);
+  border-radius: var(--r-md);
+}
+.collection-card--feature .collection-image { aspect-ratio: 4 / 5; }
+
+.collection-image img,
+.art-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .9s var(--ease);
+}
+.collection-image img {
+  position: absolute;
+  inset: 0;
+}
+.collection-card:hover .collection-image img,
+.art-card:hover .art-img-main { transform: scale(1.04); }
+
+/* Meta */
+.collection-meta {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: .2rem 1rem;
+  padding-inline: .25rem;
+}
+.collection-meta p {
+  grid-column: 1;
+  color: var(--muted);
+  font-size: .82rem;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.collection-meta h3 {
+  grid-column: 1;
+  font-family: var(--serif);
+  font-size: clamp(1.25rem, 2vw, 1.65rem);
+  font-weight: 400;
+  letter-spacing: -.02em;
+  line-height: 1.15;
+}
+.collection-meta svg {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: .7rem;
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+  transition: background .25s, color .25s, border-color .25s, transform .25s;
+}
+.collection-card:hover .collection-meta svg {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+  transform: translateX(3px);
+}
+
+/* Tablet: two equal columns, feature spans full width */
+@media (min-width: 640px) {
+  .collection-grid { grid-template-columns: repeat(2, 1fr); }
+  .collection-card--feature { grid-column: 1 / -1; }
+  .collection-card--feature .collection-image { aspect-ratio: 16 / 9; }
+}
+
+/* Desktop: feature left, two stacked right */
 @media (min-width: 960px) {
-  .collection-grid { grid-template-columns: 1.15fr .85fr; gap: 1.5rem; align-items: end; }
-  .collection-image { aspect-ratio: auto; height: clamp(380px, 36vw, 620px); }
-  .collection-card-tall .collection-image { aspect-ratio: auto; height: clamp(480px, 46vw, 780px); }
+  .collection-grid {
+    grid-template-columns: repeat(12, 1fr);
+    grid-template-rows: repeat(2, auto);
+  }
+  .collection-card { grid-column: 8 / span 5; }
+
+  .collection-card--feature {
+    grid-column: 1 / span 7;
+    grid-row: 1 / span 2;
+  }
+  /* feature image stretches to match the two stacked cards */
+  .collection-card--feature .collection-image {
+    flex: 1;
+    aspect-ratio: auto;
+    min-height: 480px;
+  }
+
+  /* graceful fallbacks for fewer items */
+  .collection-grid[data-count="1"] .collection-card--feature { grid-column: 1 / -1; grid-row: auto; }
+  .collection-grid[data-count="1"] .collection-card--feature .collection-image { aspect-ratio: 21 / 9; min-height: 0; }
+
+  .collection-grid[data-count="2"] .collection-card { grid-column: span 6; }
+  .collection-grid[data-count="2"] .collection-card--feature { grid-row: auto; }
+  .collection-grid[data-count="2"] .collection-card--feature .collection-image { flex: none; aspect-ratio: 4 / 3; min-height: 0; }
 }
 
 /* ---------- Works / art cards ---------- */

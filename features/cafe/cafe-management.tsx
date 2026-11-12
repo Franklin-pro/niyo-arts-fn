@@ -1,25 +1,28 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Button,
   Card,
   Checkbox,
   Image,
+  Modal,
   Popconfirm,
-  Segmented,
+  Radio,
   Space,
-  Tabs,
-  Tag,
   Typography,
   Upload,
 } from "antd";
-import type { UploadFile, UploadProps } from "antd";
-import { CheckOutlined, DeleteOutlined, InboxOutlined, RollbackOutlined, UploadOutlined } from "@ant-design/icons";
+import type { UploadProps } from "antd";
+import { DeleteOutlined, UploadOutlined } from "@ant-design/icons";
 import { AdminFeedback, AdminPageHeader } from "@/features/admin/admin-shared";
 import { adminApi, getCafeMenuPdfUrl } from "@/services/api";
 import { safeExternalUrl } from "@/lib/safe-url";
 import type { CafeGalleryImage, CafeMenu, CafeMenuType } from "@/services/api";
+import menuCover from "../../images/menu.jpg";
+import menuFoodCover from "../../images/food-menu1.jpg";
+
+const MENU_COVERS: Record<CafeMenuType, string> = { food: menuFoodCover.src, drinks: menuCover.src };
 
 const MAX_MENU_SIZE = 20 * 1024 * 1024;
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
@@ -29,8 +32,6 @@ const MENUS: { type: CafeMenuType; title: string; label: string }[] = [
   { type: "food", title: "Food menu", label: "food menu" },
   { type: "drinks", title: "Drinks menu", label: "drinks menu" },
 ];
-
-type GalleryTab = "draft" | "approved";
 
 function getImageUrl(image: CafeGalleryImage) {
   return image.imageUrl || image.url || "";
@@ -46,24 +47,21 @@ function MenuCard({
   onError: (message: string) => void;
 }) {
   const [type, setType] = useState<CafeMenuType>("food");
-  const { label } = MENUS.find((menu) => menu.type === type) ?? MENUS[0];
   const [file, setFile] = useState<File | null>(null);
-  const [fileList, setFileList] = useState<UploadFile[]>([]);
   const [busy, setBusy] = useState(false);
+  const { label } = MENUS.find((menu) => menu.type === type) ?? MENUS[0];
   const url = getCafeMenuPdfUrl(menus, type);
 
   const choose: UploadProps["beforeUpload"] = (picked) => {
     if (picked.type !== "application/pdf" && !picked.name.toLowerCase().endsWith(".pdf")) {
-      onError(`Choose a PDF file for the ${label}.`);
-      return Upload.LIST_IGNORE;
+      onError("Choose a PDF file for the menu.");
+    } else if (picked.size > MAX_MENU_SIZE) {
+      onError("The menu PDF must be 20 MB or smaller.");
+    } else {
+      onError("");
+      setFile(picked);
     }
-    if (picked.size > MAX_MENU_SIZE) {
-      onError(`The ${label} PDF must be 20 MB or smaller.`);
-      return Upload.LIST_IGNORE;
-    }
-    onError("");
-    setFile(picked);
-    return false;
+    return Upload.LIST_IGNORE;
   };
 
   async function save() {
@@ -74,7 +72,6 @@ function MenuCard({
       const result = url ? await adminApi.cafe.menu.replace(type, file) : await adminApi.cafe.menu.upload(type, file);
       onSaved({ ...result.data, id: result.data.id || type });
       setFile(null);
-      setFileList([]);
     } catch (reason) {
       onError(reason instanceof Error ? reason.message : `Unable to upload the ${label}.`);
     } finally {
@@ -83,39 +80,68 @@ function MenuCard({
   }
 
   return (
-    <Card className="adm-antd-card" title="Cafe menu" variant="borderless">
-      <Segmented<CafeMenuType>
-        style={{ marginBottom: 16 }}
-        value={type}
-        onChange={setType}
-        disabled={busy}
-        options={MENUS.map((menu) => ({ value: menu.type, label: menu.title }))}
-      />
-      {safeExternalUrl(url) ? (
-        <Typography.Paragraph>
-          Current menu: <a href={safeExternalUrl(url) ?? undefined} target="_blank" rel="noopener noreferrer">Open {label} PDF</a>
-        </Typography.Paragraph>
-      ) : (
-        <Typography.Paragraph type="secondary">No {label} PDF has been uploaded.</Typography.Paragraph>
-      )}
-      <Space orientation="vertical" style={{ width: "100%" }}>
-        <Upload
-          accept="application/pdf,.pdf"
-          maxCount={1}
-          fileList={fileList}
-          beforeUpload={choose}
-          onChange={({ fileList: next }) => setFileList(next)}
-          onRemove={() => {
-            setFile(null);
-            return true;
-          }}
-        >
-          <Button icon={<InboxOutlined />}>Add {label} PDF</Button>
+    <Card
+      className="adm-antd-card"
+      title="Cafe menu"
+      variant="borderless"
+      extra={
+        <Upload accept="application/pdf,.pdf" showUploadList={false} beforeUpload={choose}>
+          <Button type="primary" icon={<UploadOutlined />}>Upload menu</Button>
         </Upload>
-        <Button type="primary" onClick={() => void save()} disabled={!file} loading={busy}>
-          {url ? `Replace ${label}` : `Upload ${label}`}
-        </Button>
-      </Space>
+      }
+    >
+      <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
+        {MENUS.map((menu) => {
+          const menuUrl = safeExternalUrl(getCafeMenuPdfUrl(menus, menu.type));
+          return (
+            <div key={menu.type} style={{ width: 310, maxWidth: "100%" }}>
+              {menuUrl ? (
+                <a className="cafe-menu-card" href={menuUrl} target="_blank" rel="noopener noreferrer">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={MENU_COVERS[menu.type]} alt={`Open the ${menu.label} PDF`} />
+                </a>
+              ) : (
+                <div
+                  style={{ width: "100%", aspectRatio: "310 / 284", display: "grid", placeItems: "center", background: "#fafafa", border: "1px dashed #d9d9d9" }}
+                >
+                  <Typography.Text type="secondary">Not uploaded</Typography.Text>
+                </div>
+              )}
+              <Typography.Text strong style={{ display: "block", marginTop: 8 }}>{menu.title}</Typography.Text>
+            </div>
+          );
+        })}
+      </div>
+<Modal
+  title="Choose the menu"
+  open={Boolean(file)}
+  onCancel={() => !busy && setFile(null)}
+  onOk={() => void save()}
+  okText="Upload Menu"
+  confirmLoading={busy}
+  destroyOnHidden
+>
+  <Typography.Paragraph type="secondary">{file?.name}</Typography.Paragraph>
+
+  <Radio.Group
+    value={type}
+    onChange={(event) => setType(event.target.value as CafeMenuType)}
+  >
+    <Space orientation="vertical">
+      {MENUS.map((menu) => (
+        <Radio key={menu.type} value={menu.type}>
+          {menu.title}
+        </Radio>
+      ))}
+    </Space>
+  </Radio.Group>
+
+  {url && (
+    <Typography.Paragraph type="warning" style={{ marginTop: 12 }}>
+      This will replace the current {label}.
+    </Typography.Paragraph>
+  )}
+</Modal>
     </Card>
   );
 }
@@ -123,12 +149,9 @@ function MenuCard({
 export function CafeManagement() {
   const [menus, setMenus] = useState<CafeMenu[]>([]);
   const [gallery, setGallery] = useState<CafeGalleryImage[]>([]);
-  const [galleryFiles, setGalleryFiles] = useState<UploadFile[]>([]);
-  const [tab, setTab] = useState<GalleryTab>("draft");
-  const [selected, setSelected] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [galleryBusy, setGalleryBusy] = useState(false);
-  const [bulkBusy, setBulkBusy] = useState(false);
+  const [busyIds, setBusyIds] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -148,7 +171,6 @@ export function CafeManagement() {
       ]);
       setMenus(menuResult.data);
       setGallery(galleryResult.data);
-      setSelected([]);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to load cafe content.");
     } finally {
@@ -160,38 +182,30 @@ export function CafeManagement() {
     void fetchCafeData();
   }, []);
 
-  const drafts = useMemo(() => gallery.filter((image) => image.status !== "approved"), [gallery]);
-  const approved = useMemo(() => gallery.filter((image) => image.status === "approved"), [gallery]);
-  const visible = tab === "draft" ? drafts : approved;
-
+  // Called once per picked file; the whole batch is validated and uploaded on the last call.
   const chooseGalleryImage: UploadProps["beforeUpload"] = (file, picked) => {
-    if (!GALLERY_TYPES.includes(file.type)) {
-      setError("Gallery images must be JPEG, PNG, WebP or GIF.");
-      return Upload.LIST_IGNORE;
+    if (picked.indexOf(file) !== picked.length - 1) return Upload.LIST_IGNORE;
+    const valid = picked.filter((item) => GALLERY_TYPES.includes(item.type) && item.size <= MAX_IMAGE_SIZE);
+    if (valid.length < picked.length) {
+      setError("Some files were skipped: gallery images must be JPEG, PNG, WebP or GIF and 10 MB or smaller.");
+    } else {
+      setError("");
     }
-    if (file.size > MAX_IMAGE_SIZE) {
-      setError("Gallery images must be 10 MB or smaller.");
-      return Upload.LIST_IGNORE;
-    }
-    if (galleryFiles.length + picked.indexOf(file) + 1 > MAX_GALLERY_FILES) {
+    if (valid.length > MAX_GALLERY_FILES) {
       setError(`You can upload up to ${MAX_GALLERY_FILES} images at a time.`);
-      return Upload.LIST_IGNORE;
+    } else if (valid.length) {
+      void uploadGalleryImages(valid);
     }
-    setError("");
-    return false;
+    return Upload.LIST_IGNORE;
   };
 
-  async function uploadGalleryImages() {
-    const files = galleryFiles.map((item) => item.originFileObj).filter((file): file is NonNullable<typeof file> => Boolean(file));
-    if (!files.length) return;
+  // The server stores new uploads as drafts (private).
+  async function uploadGalleryImages(files: File[]) {
     setGalleryBusy(true);
-    setError("");
     setNotice("");
     try {
-      const result = await adminApi.cafe.gallery.upload(files as File[]);
-      setGalleryFiles([]);
-      setNotice(`${result.data.length} image${result.data.length === 1 ? "" : "s"} uploaded as drafts.`);
-      setTab("draft");
+      const result = await adminApi.cafe.gallery.upload(files);
+      setNotice(`${result.data.length} image${result.data.length === 1 ? "" : "s"} uploaded (private).`);
       await loadCafeData();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to upload gallery images.");
@@ -200,54 +214,39 @@ export function CafeManagement() {
     }
   }
 
-  async function changeStatus(status: "approved" | "draft") {
-    if (!selected.length) return;
-    setBulkBusy(true);
+  async function setPublic(id: string, isPublic: boolean) {
+    const status = isPublic ? "approved" : "draft";
     setError("");
     setNotice("");
+    setBusyIds((current) => [...current, id]);
     try {
-      const result = await adminApi.cafe.gallery.setStatus(selected, status);
-      setGallery((current) => current.map((image) => (selected.includes(image.id) ? { ...image, status } : image)));
-      setSelected([]);
-      setNotice(`${result.data.updated} image${result.data.updated === 1 ? "" : "s"} ${status === "approved" ? "approved" : "moved to draft"}.`);
+      await adminApi.cafe.gallery.setStatus([id], status);
+      setGallery((current) => current.map((image) => (image.id === id ? { ...image, status } : image)));
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to update gallery images.");
+      setError(reason instanceof Error ? reason.message : "Unable to update the gallery image.");
     } finally {
-      setBulkBusy(false);
+      setBusyIds((current) => current.filter((value) => value !== id));
     }
   }
 
-  async function removeSelected() {
-    if (!selected.length) return;
-    setBulkBusy(true);
+  async function removeImage(id: string) {
     setError("");
     setNotice("");
-    const removed: string[] = [];
+    setBusyIds((current) => [...current, id]);
     try {
-      for (const id of selected) {
-        await adminApi.cafe.gallery.remove(id);
-        removed.push(id);
-      }
-      setNotice(`${removed.length} image${removed.length === 1 ? "" : "s"} deleted.`);
+      await adminApi.cafe.gallery.remove(id);
+      setGallery((current) => current.filter((image) => image.id !== id));
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to delete gallery images.");
+      setError(reason instanceof Error ? reason.message : "Unable to delete the gallery image.");
     } finally {
-      setGallery((current) => current.filter((image) => !removed.includes(image.id)));
-      setSelected((current) => current.filter((id) => !removed.includes(id)));
-      setBulkBusy(false);
+      setBusyIds((current) => current.filter((value) => value !== id));
     }
-  }
-
-  function toggle(id: string, checked: boolean) {
-    setSelected((current) => (checked ? [...current, id] : current.filter((value) => value !== id)));
   }
 
   function onMenuSaved(menu: CafeMenu) {
     setMenus((current) => [...current.filter((item) => item.id !== menu.id), menu]);
     setNotice("Cafe menu saved.");
   }
-
-  const allVisibleSelected = visible.length > 0 && visible.every((image) => selected.includes(image.id));
 
   return (
     <>
@@ -267,94 +266,44 @@ export function CafeManagement() {
         }}
       />
 
-      <Card className="adm-antd-card" title="Cafe gallery" variant="borderless" style={{ marginTop: 24 }}>
-        <Space orientation="vertical" style={{ width: "100%", marginBottom: 24 }}>
-          <Upload
-            accept={GALLERY_TYPES.join(",")}
-            multiple
-            listType="picture-card"
-            maxCount={MAX_GALLERY_FILES}
-            fileList={galleryFiles}
-            beforeUpload={chooseGalleryImage}
-            onChange={({ fileList }) => setGalleryFiles(fileList)}
-          >
-            <div>
-              <InboxOutlined />
-              <div>Choose images</div>
-            </div>
+      <Card
+        className="adm-antd-card"
+        title="Cafe gallery"
+        variant="borderless"
+        style={{ marginTop: 24 }}
+        extra={
+          <Upload accept={GALLERY_TYPES.join(",")} multiple showUploadList={false} beforeUpload={chooseGalleryImage}>
+            <Button type="primary" icon={<UploadOutlined />} loading={galleryBusy}>Upload images</Button>
           </Upload>
-          <Button type="primary" onClick={() => void uploadGalleryImages()} disabled={!galleryFiles.length} loading={galleryBusy}>
-            Upload {galleryFiles.length || ""} {galleryFiles.length === 1 ? "image" : "images"} as drafts
-          </Button>
-        </Space>
-
-        <Tabs
-          activeKey={tab}
-          onChange={(key) => {
-            setTab(key as GalleryTab);
-            setSelected([]);
-          }}
-          items={[
-            { key: "draft", label: `Draft (${drafts.length})` },
-            { key: "approved", label: `Approved (${approved.length})` },
-          ]}
-        />
-
-        {visible.length > 0 && (
-          <Space wrap style={{ marginBottom: 16 }}>
-            <Checkbox
-              checked={allVisibleSelected}
-              indeterminate={selected.length > 0 && !allVisibleSelected}
-              onChange={(event) => setSelected(event.target.checked ? visible.map((image) => image.id) : [])}
-            >
-              Select all
-            </Checkbox>
-            {tab === "draft" ? (
-              <Button type="primary" icon={<CheckOutlined />} disabled={!selected.length} loading={bulkBusy} onClick={() => void changeStatus("approved")}>
-                Approve selected
-              </Button>
-            ) : (
-              <Button icon={<RollbackOutlined />} disabled={!selected.length} loading={bulkBusy} onClick={() => void changeStatus("draft")}>
-                Move to draft
-              </Button>
-            )}
-            <Popconfirm
-              title={`Delete ${selected.length} selected image${selected.length === 1 ? "" : "s"}?`}
-              onConfirm={() => void removeSelected()}
-              okText="Delete"
-              okButtonProps={{ danger: true }}
-              disabled={!selected.length}
-            >
-              <Button danger icon={<DeleteOutlined />} disabled={!selected.length} loading={bulkBusy}>Delete</Button>
-            </Popconfirm>
-          </Space>
-        )}
-
+        }
+      >
         {loading ? (
           <Typography.Text type="secondary">Loading gallery…</Typography.Text>
-        ) : visible.length ? (
+        ) : gallery.length ? (
           <div className="adm-cafe-gallery">
-            {visible.map((image, index) => (
+            {gallery.map((image, index) => (
               <Card
                 key={image.id}
                 size="small"
                 cover={<Image src={getImageUrl(image)} alt={image.alt || `Cafe gallery image ${index + 1}`} />}
               >
-                <Space>
+                <Space style={{ justifyContent: "space-between", width: "100%" }}>
                   <Checkbox
-                    checked={selected.includes(image.id)}
-                    onChange={(event) => toggle(image.id, event.target.checked)}
-                    aria-label={`Select cafe gallery image ${index + 1}`}
-                  />
-                  {image.status !== "approved" ? <Tag color="orange">Draft</Tag> : <Tag color="green">Approved</Tag>}
+                    checked={image.status === "approved"}
+                    disabled={busyIds.includes(image.id)}
+                    onChange={(event) => void setPublic(image.id, event.target.checked)}
+                  >
+                    Public
+                  </Checkbox>
+                  <Popconfirm title="Delete this image?" onConfirm={() => void removeImage(image.id)} okText="Delete" okButtonProps={{ danger: true }}>
+                    <Button danger size="small" icon={<DeleteOutlined />} disabled={busyIds.includes(image.id)} aria-label={`Delete cafe gallery image ${index + 1}`} />
+                  </Popconfirm>
                 </Space>
               </Card>
             ))}
           </div>
         ) : (
-          <Typography.Text type="secondary">
-            {tab === "draft" ? "No draft images." : "No approved images."}
-          </Typography.Text>
+          <Typography.Text type="secondary">No gallery images yet.</Typography.Text>
         )}
       </Card>
     </>
