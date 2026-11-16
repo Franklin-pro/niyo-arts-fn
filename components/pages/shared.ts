@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { getProductGallery } from "@/services/api";
 import type { ApiArtist, ApiCollection, ApiProduct, ProductImages } from "@/services/api";
 import type { CartProduct } from "@/components/site-provider";
 
@@ -15,7 +16,9 @@ export type Product = {
   price: number;
   currency: string;
   image: string;
-  images?: ProductImages;
+  images?: ProductImages | null;
+  gallery: string[];
+  sold: boolean;
   size?: string;
   description: string;
 };
@@ -53,12 +56,14 @@ export function toProduct(product: ApiProduct): Product {
     artist: artist?.name || "Unknown artist",
     artistSlug: artist?.slug || "",
     artistImage: artist?.imageUrl || ARTIST_PLACEHOLDER_IMAGE,
-    type: product.type,
-    category: product.category,
+    type: product.medium || product.type || "",
+    category: product.category ?? "",
     price: product.price,
     currency: product.currency,
     image: product.images?.front || product.imageUrl,
     images: product.images,
+    gallery: getProductGallery(product),
+    sold: product.availability === "sold",
     size: product.size,
     description: product.description,
   };
@@ -97,13 +102,22 @@ export function useResource<T>(load: () => Promise<T>, dependencies: React.Depen
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [previousDependencies, setPreviousDependencies] = useState(dependencies);
 
-  useEffect(() => {
-    let current = true;
-    // Clear the previous result so data from another record or account is never shown.
+  // Clear the previous result during render when the inputs change, so data from
+  // another record or account is never shown.
+  if (
+    previousDependencies.length !== dependencies.length ||
+    previousDependencies.some((value, index) => !Object.is(value, dependencies[index]))
+  ) {
+    setPreviousDependencies(dependencies);
     setData(null);
     setLoading(true);
     setError("");
+  }
+
+  useEffect(() => {
+    let current = true;
     load()
       .then((result) => {
         if (current) setData(result);

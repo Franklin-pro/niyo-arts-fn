@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import { Alert, Image, Spin } from "antd";
 import hero from "../../images/background.jpg";
 import menuCover from "../../images/menu.jpg";
+import menuFoodCover from "../../images/food-menu1.jpg"
 import {
   getCafeMenuPdfUrl,
   getCafeGallery,
   getCafeMenu,
 } from "@/services/api";
-import type { CafeGalleryImage } from "@/services/api";
+import type { CafeGalleryImage, CafeMenu } from "@/services/api";
 import { safeExternalUrl } from "@/lib/safe-url";
 
 function getGalleryImageUrl(image: CafeGalleryImage) {
@@ -17,7 +18,7 @@ function getGalleryImageUrl(image: CafeGalleryImage) {
 }
 
 export function CafePage() {
-  const [menuUrl, setMenuUrl] = useState("");
+  const [menus, setMenus] = useState<CafeMenu[]>([]);
   const [gallery, setGallery] = useState<CafeGalleryImage[]>([]);
   const [menuLoading, setMenuLoading] = useState(true);
   const [galleryLoading, setGalleryLoading] = useState(true);
@@ -29,7 +30,7 @@ export function CafePage() {
 
     getCafeMenu()
       .then(({ data }) => {
-        if (active) setMenuUrl(getCafeMenuPdfUrl(data));
+        if (active) setMenus(data);
       })
       .catch((reason: unknown) => {
         if (active) setMenuError(reason instanceof Error ? reason.message : "Unable to load the cafe menu.");
@@ -54,6 +55,16 @@ export function CafePage() {
     };
   }, []);
 
+  const menuLinks = (
+    [
+      { type: "food", label: "Food menu", cover: menuFoodCover.src },
+      { type: "drinks", label: "Drinks menu", cover: menuCover.src },
+    ] as const
+  ).flatMap(({ type, label, cover }) => {
+    const href = safeExternalUrl(getCafeMenuPdfUrl(menus, type));
+    return href ? [{ type, label, href, cover }] : [];
+  });
+
   return (
     <div className="cafe-page">
       <div className="cafe-container">
@@ -69,10 +80,14 @@ export function CafePage() {
             <div role="status"><Spin /> <span>Loading cafe menu…</span></div>
           ) : menuError ? (
             <Alert type="error" showIcon title={menuError} />
-          ) : safeExternalUrl(menuUrl) ? (
-            <a className="cafe-menu-card" href={safeExternalUrl(menuUrl) ?? undefined} target="_blank" rel="noopener noreferrer">
-              <img src={menuCover.src} alt="View the Niyo Art Cafe menu PDF" />
-            </a>
+          ) : menuLinks.length ? (
+            <div style={{ display: "flex", gap: 24, flexWrap: "wrap", justifyContent: "center" }}>
+              {menuLinks.map(({ type, label, href, cover }) => (
+                <a key={type} className="cafe-menu-card" href={href} target="_blank" rel="noopener noreferrer">
+                  <img src={cover} alt={`View the Niyo Art Cafe ${label.toLowerCase()} PDF`} />
+                </a>
+              ))}
+            </div>
           ) : (
             <p role="status">The cafe menu is not available right now.</p>
           )}

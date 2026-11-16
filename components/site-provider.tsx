@@ -106,7 +106,7 @@ function mapCart(cart: ApiCart): CartProduct[] {
 interface AuthContextValue {
   user: AuthUser | null;
   authLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<AuthUser>;
   register: (input: { name: string; email: string; phone: string; password: string }) => Promise<void>;
   logout: () => void;
 }
@@ -114,7 +114,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue>({
   user: null,
   authLoading: true,
-  login: async () => {},
+  login: async () => { throw new Error("Auth provider is not mounted."); },
   register: async () => {},
   logout: () => {},
 });
@@ -179,6 +179,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
     let active = true;
     const token = getSavedAccessToken();
     if (!token) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the saved token lives in localStorage, which only exists in the browser
       setAuthLoading(false);
       return () => { active = false; };
     }
@@ -203,6 +204,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
     if (!user) {
       // Guest: the cart lives in localStorage. Always start from a clean slate so
       // a previous account's items are never shown.
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the guest cart is restored from localStorage, which only exists in the browser
       setCartLoading(false);
       setCartId(null);
       setItems([]);
@@ -266,6 +268,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (email: string, password: string) => {
     const result = await loginAccount({ email, password });
     authenticate(result.data);
+    return result.data.user;
   }, [authenticate]);
 
   const register = useCallback(async (input: { name: string; email: string; phone: string; password: string }) => {

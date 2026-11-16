@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Alert, App, Button, Empty, Input, Pagination, Spin } from "antd";
@@ -11,6 +12,8 @@ import { getArtist, getArtists, getCollection, getCollections, getProduct, getPr
 import type { ProductQuery } from "@/services/api";
 import type { Product } from "./shared";
 import { formatPrice, toArtist, toCollection, toProduct, useResource } from "./shared";
+
+const AVATAR_FALLBACK = "https://static.vecteezy.com/system/resources/previews/067/213/562/non_2x/simple-male-avatar-icon-flat-design-profile-picture-free-vector.jpg";
 
 export function ProductCard({ p, onAdd, adding }: { p: Product; onAdd: (p: Product) => Promise<void>; adding: boolean }) {
   const [liked, setLiked] = useState(false);
@@ -31,16 +34,22 @@ export function ProductCard({ p, onAdd, adding }: { p: Product; onAdd: (p: Produ
   return (
     <article className="art-card">
       <div className="art-image">
+        {p.sold && (
+          <span style={{ position: "absolute", top: 12, left: 12, zIndex: 2, background: "#b42318", color: "#fff", padding: "2px 10px", fontSize: 12, letterSpacing: 1, textTransform: "uppercase" }}>
+            Sold
+          </span>
+        )}
         <Link href={`/shop/${p.slug}`}>
-          <img className="art-img-main" src={p.image} alt={p.title} loading="lazy" decoding="async" />
+          <Image className="art-img-main" src={p.image} alt={p.title} width={800} height={1000} unoptimized />
           {p.artistImage && (
-            <img
+            <Image
               className="art-img-artist"
               src={p.artistImage}
               alt=""
               aria-hidden="true"
-              loading="lazy"
-              decoding="async"
+              width={800}
+              height={1000}
+              unoptimized
             />
           )}
           <span className="art-artist-overlay" aria-hidden="true">
@@ -67,10 +76,10 @@ export function ProductCard({ p, onAdd, adding }: { p: Product; onAdd: (p: Produ
           <strong>{formatPrice(p.price, p.currency)}</strong>
         </div>
       </Link>
-      <Button className="quick-add" type="primary" loading={isAdding} disabled={isAdding}
+      <Button className="quick-add" type="primary" loading={isAdding} disabled={isAdding || p.sold}
         onClick={() => { void handleAdd(); }}
-        icon={!isAdding ? <ArrowUpOutlined /> : undefined}>
-        {isAdding ? "Adding…" : "Add & checkout"}
+        icon={!isAdding && !p.sold ? <ArrowUpOutlined /> : undefined}>
+        {p.sold ? "Sold" : isAdding ? "buying…" : "Buy Now"}
       </Button>
     </article>
   );
@@ -93,10 +102,17 @@ export function Listing({ mode = "shop", onAdd, adding }: { mode?: string; onAdd
     return () => clearTimeout(timer);
   }, [query]);
 
-  useEffect(() => {
-    let current = true;
+  // Show the loading state as soon as the filters change (reset during render, not in the effect).
+  const requestKey = JSON.stringify([debouncedQuery, category, sort, page]);
+  const [loadedKey, setLoadedKey] = useState(requestKey);
+  if (loadedKey !== requestKey) {
+    setLoadedKey(requestKey);
     setLoading(true);
     setError("");
+  }
+
+  useEffect(() => {
+    let current = true;
     const queryParams: ProductQuery = {
       q: debouncedQuery || undefined,
       category: category === "All" ? undefined : category,
@@ -171,7 +187,7 @@ export function Listing({ mode = "shop", onAdd, adding }: { mode?: string; onAdd
 export function ProductPage({ slug, onAdd, adding }: { slug: string; onAdd: (p: Product) => Promise<void>; adding: boolean }) {
   const { message } = App.useApp();
   const [addPending, setAddPending] = useState(false);
-  const [selectedImageView, setSelectedImageView] = useState("front");
+  const [selectedImageView, setSelectedImageView] = useState("image-0");
   const { data: p, error, loading } = useResource(
     () => getProduct(slug).then((result) => toProduct(result.data)),
     [slug],
@@ -200,17 +216,14 @@ export function ProductPage({ slug, onAdd, adding }: { slug: string; onAdd: (p: 
       </section>
     );
 
-  const productImages = (p.images
-    ? [
-        { view: "front", label: "Front", src: p.images.front },
-        { view: "right", label: "Right", src: p.images.right },
-        { view: "left", label: "Left", src: p.images.left },
-      ]
-    : [{ view: "front", label: "Front", src: p.image }]
-  ).filter((image) => image.src);
+  const productImages = p.gallery.map((src, index) => ({
+    view: `image-${index}`,
+    label: index === 0 ? "Front" : `View ${index + 1}`,
+    src,
+  }));
   // A product without any image URL still renders, using the neutral placeholder.
   const selectedImage = productImages.find((image) => image.view === selectedImageView) || productImages[0]
-    || { view: "front", label: "Front", src: "/placeholder.jpg" };
+    || { view: "image-0", label: "Front", src: "/placeholder.jpg" };
 
   return (
     <section className="product-page">
@@ -222,7 +235,7 @@ export function ProductPage({ slug, onAdd, adding }: { slug: string; onAdd: (p: 
         {/* ---------- Images ---------- */}
         <div className="product-gallery">
           <div className="product-stage">
-            <img src={selectedImage.src} alt={`${p.title}, ${selectedImage.label.toLowerCase()} view`} />
+            <Image src={selectedImage.src} alt={`${p.title}, ${selectedImage.label.toLowerCase()} view`} width={1000} height={1250} style={{ height: "auto" }} unoptimized priority />
           </div>
           {productImages.length > 1 && (
             <div className="product-gallery-views" role="group" aria-label="Artwork views">
@@ -235,8 +248,7 @@ export function ProductPage({ slug, onAdd, adding }: { slug: string; onAdd: (p: 
                   aria-pressed={selectedImage.view === image.view}
                   onClick={() => setSelectedImageView(image.view)}
                 >
-                  <img src={image.src} alt="" />
-                  <span>{image.label}</span>
+                  <Image src={image.src} alt="image" width={200} height={200} style={{ height: "auto" }} unoptimized />
                 </button>
               ))}
             </div>
@@ -245,7 +257,7 @@ export function ProductPage({ slug, onAdd, adding }: { slug: string; onAdd: (p: 
 
         {/* ---------- Info ---------- */}
         <div className="product-info">
-          <p className="product-type">{p.type}</p>
+          <p className="product-type">{p.type}{p.sold && <strong style={{ marginLeft: 12, color: "#b42318" }}>Sold</strong>}</p>
           <h1>{p.title}</h1>
           <p className="artist-name">
             by {p.artistSlug ? <Link href={`/artists/${p.artistSlug}`}>{p.artist}</Link> : p.artist}
@@ -261,13 +273,15 @@ export function ProductPage({ slug, onAdd, adding }: { slug: string; onAdd: (p: 
               type="primary"
               size="large"
               loading={isAdding}
-              disabled={isAdding}
+              disabled={isAdding || p.sold}
               onClick={() => { void handleAdd(); }}
-              icon={!isAdding ? <ArrowUpOutlined /> : undefined}
+              icon={!isAdding && !p.sold ? <ArrowUpOutlined /> : undefined}
             >
-              {isAdding ? "Adding…" : "Add & checkout"}
+              {p.sold ? "Sold" : isAdding ? "Buying…" : "Buy Now"}
             </Button>
-            <p className="product-buy-note">Ships within 3–5 business days. Secure checkout.</p>
+            <p className="product-buy-note">
+              {p.sold ? "This work has been sold." : "Ships within 3–5 business days. Secure checkout."}
+            </p>
           </div>
 
           <div className="product-section">
@@ -277,22 +291,12 @@ export function ProductPage({ slug, onAdd, adding }: { slug: string; onAdd: (p: 
 
           <dl className="product-facts">
             <div><dt>Type</dt><dd>{p.type}</dd></div>
+              {p.size && <div><dt>Size</dt><dd>{p.size}</dd></div>}
             <div>
               <dt>Artist</dt>
               <dd>{p.artistSlug ? <Link href={`/artists/${p.artistSlug}`}>{p.artist}</Link> : p.artist}</dd>
             </div>
-            {p.size && <div><dt>Size</dt><dd>{p.size}</dd></div>}
-            {productImages.length > 1 && (
-              <div><dt>Views</dt><dd>{productImages.map((image) => image.label).join(", ")}</dd></div>
-            )}
           </dl>
-
-          <div className="accordions">
-            <details open>
-              <summary>Delivery & returns <DownOutlined /></summary>
-              <p>Carefully packed and dispatched within 3–5 business days.</p>
-            </details>
-          </div>
         </div>
       </div>
     </section>
@@ -319,7 +323,7 @@ export function Collections({ slug }: { slug?: string }) {
         {data?.map((c, i) => (
             <article className={`collection-row ${i % 2 ? "reverse" : ""}`} key={c.title}>
               <Link href={`/collections/${c.slug}`} className="collection-row-image">
-                <img src={c.image} alt={c.title} loading="lazy" decoding="async" />
+                <Image src={c.image} alt={c.title} width={800} height={1000} unoptimized />
               </Link>
               <div className="collection-row-body">
                 <p className="section-kicker">
@@ -331,7 +335,7 @@ export function Collections({ slug }: { slug?: string }) {
                 <div className="mini-works">
                   {c.products.map((w) => (
                     <Link href={`/shop/${w.slug}`} className="mini-work" key={w.slug}>
-                      <img src={w.image} alt={w.title} loading="lazy" decoding="async" />
+                      <Image src={w.image} alt={w.title} width={400} height={400} style={{ height: "auto" }} unoptimized />
                       <span>{w.title}</span>
                       <small>{formatPrice(w.price, w.currency)}</small>
                     </Link>
@@ -374,7 +378,7 @@ export function Artists({ slug }: { slug?: string }) {
           <Link className="back-link" href="/artists"><ArrowLeftOutlined /> Back to artists</Link>
           <div className="artist-profile-showcase">
             <div className="artist-profile-image">
-              <img src={artist.image} alt={`${artist.name} portrait`} />
+              <Image src={artist.image || AVATAR_FALLBACK} alt={`${artist.name} portrait`} width={800} height={1000} style={{ height: "auto" }} unoptimized />
             </div>
             <div className="artist-profile-info">
               <span className="artist-profile-label">Artist profile</span>
@@ -408,7 +412,7 @@ export function Artists({ slug }: { slug?: string }) {
             <div className="artist-profile-work-grid">
               {artist.products.map((product) => (
                 <Link key={product.slug} href={`/shop/${encodeURIComponent(product.slug)}`} className="artist-profile-work">
-                  <img src={product.image} alt={product.title} loading="lazy" decoding="async" />
+                  <Image src={product.image} alt={product.title} width={400} height={500} style={{ height: "auto" }} unoptimized />
                   <span>{product.title}</span>
                   <small>{formatPrice(product.price, product.currency)}</small>
                 </Link>
@@ -439,16 +443,17 @@ export function Artists({ slug }: { slug?: string }) {
             return (
               <Link key={a.slug} href={`/artists/${a.slug}`} className="artist-card">
                 <div className="artist-image">
-                  <img className="artist-photo" src={a.image} alt={`Work by ${a.name}`} loading="lazy" decoding="async" />
+                  <Image className="artist-photo" src={a.image || AVATAR_FALLBACK} alt={`Work by ${a.name}`} width={800} height={1000} unoptimized />
                   {latest && (
                     <>
-                      <img
+                      <Image
                         className="artist-latest"
                         src={latest.image}
                         alt=""
                         aria-hidden="true"
-                        loading="lazy"
-                        decoding="async"
+                        width={800}
+                        height={1000}
+                        unoptimized
                       />
                       <span className="artist-latest-label" aria-hidden="true">
                         <small>Latest work</small>

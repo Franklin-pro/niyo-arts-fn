@@ -27,7 +27,8 @@ export function OrderCharts({
       neutral: token.colorTextSecondary,
     };
     return (overview?.payments.byStatus ?? []).map((payment) => ({
-      name: `${payment.status} · ${payment.paymentMethod}`,
+      // The API groups by status, currency and method, so currency keeps each slice name (and key) unique.
+      name: `${payment.status} · ${payment.paymentMethod} · ${payment.currency}`,
       value: payment.count,
       fill: toneColor[getStatusTone(payment.status)],
     }));

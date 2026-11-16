@@ -148,7 +148,10 @@ export function Checkout({
     postcode: "",
     country: "Rwanda",
   });
-  const [cardProvider, setCardProvider] = useState("");
+  const cardProvider = "";
+  const [payMethod, setPayMethod] = useState<"card" | "mobile">("card");
+  const [momoProvider, setMomoProvider] = useState<"MTN Mobile Money" | "Airtel Money">("MTN Mobile Money");
+  const [momoPhone, setMomoPhone] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [pendingReference, setPendingReference] = useState("");
@@ -263,6 +266,10 @@ export function Checkout({
             if (contact.city.trim().length < 2 || contact.city.length > 120) nextErrors.city = "Enter a city between 2 and 120 characters.";
             if (contact.country.trim().length < 2 || contact.country.length > 120) nextErrors.country = "Enter a valid country.";
             if (contact.postcode.length > 30) nextErrors.postcode = "Postal code must be 30 characters or fewer.";
+            const momoNumber = (momoPhone.trim() || contact.phone.trim());
+            if (payMethod === "mobile" && (momoNumber.replace(/\D/g, "").length < 7 || momoNumber.length > 40)) {
+              nextErrors.momoPhone = "Enter the mobile money number to charge.";
+            }
             if (grouped.some(({ product }) => product.unavailable)) {
               nextErrors.form = "Remove unavailable artwork before checking out.";
             }
@@ -289,7 +296,9 @@ export function Checkout({
                   country: contact.country.trim(),
                   ...(contact.postcode.trim() ? { postcode: contact.postcode.trim() } : {}),
                 },
-                payment: { method: "card", ...(cardProvider.trim() ? { provider: cardProvider.trim() } : {}) },
+                payment: payMethod === "mobile"
+                  ? { method: "mobile_money", provider: momoProvider, phone: momoNumber }
+                  : { method: "card", ...(cardProvider.trim() ? { provider: cardProvider.trim() } : {}) },
               }, checkoutKey);
               orderPlaced();
               setPendingReference(result.data.reference);
@@ -430,7 +439,7 @@ export function Checkout({
       {
         value: "mobile",
         title: "Mobile money",
-        hint: "Temporarily unavailable",
+        hint: "MTN or Airtel · pay from your phone",
         disabled: true,
         brands: (
           <span className="payment-brands">
@@ -445,7 +454,8 @@ export function Checkout({
           type="radio"
           name="payment-method"
           value={option.value}
-          defaultChecked={option.value === "card"}
+          checked={payMethod === option.value}
+          onChange={() => setPayMethod(option.value as "card" | "mobile")}
           disabled={option.disabled}
         />
         <span className="pay-option-body">
@@ -459,10 +469,54 @@ export function Checkout({
 
   <div className="pay-details-panel">
     <div className="co-grid pay-details">
-      <p className="payment-note span-2">
-        You’ll be redirected to a secure hosted checkout to enter your card details.
-        This site never stores card numbers.
-      </p>
+      {payMethod === "mobile" ? (
+        <>
+          <div className="pay-options span-2" role="radiogroup" aria-label="Mobile money network" style={{ marginBottom: 0 }}>
+            {([
+              { value: "MTN Mobile Money", title: "MTN Mobile Money", brand: <span className="brand-mtn">MTN</span> },
+              { value: "Airtel Money", title: "Airtel Money", brand: <span className="brand-airtel">Airtel</span> },
+            ] as const).map((network) => (
+              <label className="pay-option" key={network.value}>
+                <input
+                  type="radio"
+                  name="momo-network"
+                  value={network.value}
+                  checked={momoProvider === network.value}
+                  onChange={() => setMomoProvider(network.value)}
+                />
+                <span className="pay-option-body">
+                  <strong>{network.title}</strong>
+                  <span className="payment-brands">{network.brand}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          <label className="co-field span-2">
+            <span>Mobile money number</span>
+            <input
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder={contact.phone || "e.g. 0788 000 000"}
+              value={momoPhone}
+              onChange={(e) => {
+                setMomoPhone(e.target.value);
+                setErrors((current) => { const next = { ...current }; delete next.momoPhone; return next; });
+              }}
+              aria-invalid={Boolean(errors.momoPhone)}
+            />
+            {errors.momoPhone && <small className="field-error">{errors.momoPhone}</small>}
+          </label>
+          <p className="payment-note span-2">
+            Leave the number blank to use your contact phone. You’ll complete the payment on the secure hosted checkout.
+          </p>
+        </>
+      ) : (
+        <p className="payment-note span-2">
+          You’ll be redirected to a secure hosted checkout to enter your card details.
+          This site never stores card numbers.
+        </p>
+      )}
     </div>
   </div>
 </div>

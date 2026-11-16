@@ -6,11 +6,11 @@ import { useEffect, useState } from "react";
 import { Button, Form, Input } from "antd";
 import { CloudinaryImageUpload } from "@/components/admin/cloudinary-image-upload";
 import { AdminFeedback, AdminPageHeader, useAdminResource } from "@/features/admin/admin-shared";
-import { toAdminRows } from "@/lib/admin-utils";
+import { slugFromTitle, toAdminRows } from "@/lib/admin-utils";
 import { adminApi } from "@/services/api";
 import type { AdminArtistInput } from "@/services/api";
 
-const EMPTY: AdminArtistInput = { slug: "", name: "", location: "", medium: "", bio: "", imageUrl: "" };
+const EMPTY: AdminArtistInput = { slug: "", name: "", location: "", bio: "", imageUrl: "" };
 
 export function ArtistForm({ slug }: { slug?: string }) {
   const router = useRouter();
@@ -22,12 +22,14 @@ export function ArtistForm({ slug }: { slug?: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  // New artists get a slug from the name until the slug is edited by hand.
+  const [slugFollowsName, setSlugFollowsName] = useState(!slug);
 
   useEffect(() => {
     if (!initial) return;
     form.setFieldsValue({
       slug: String(initial.slug || ""), name: String(initial.name || ""),
-      location: String(initial.location || ""), medium: String(initial.medium || ""),
+      location: String(initial.location || ""),
       bio: String(initial.bio || ""), imageUrl: String(initial.imageUrl || ""),
     });
   }, [form, initial]);
@@ -47,11 +49,14 @@ export function ArtistForm({ slug }: { slug?: string }) {
   return <>
     <AdminPageHeader title={slug ? "Edit artist" : "New artist"} action={<Link href="/admin/artists" className="adm-link">Back to artists</Link>} />
     <AdminFeedback error={error} />
-    <Form form={form} layout="vertical" className="adm-feature-form" initialValues={EMPTY} onFinish={save}>
+    <Form form={form} layout="vertical" className="adm-feature-form" initialValues={EMPTY} onFinish={save}
+      onValuesChange={(changed, values) => {
+        if (Object.hasOwn(changed, "slug")) setSlugFollowsName(false);
+        if (Object.hasOwn(changed, "name") && slugFollowsName) form.setFieldValue("slug", slugFromTitle(values.name || ""));
+      }}>
       <Form.Item name="name" label="Name" rules={[{ required: true }, { min: 2, max: 160 }]}><Input placeholder="Enter artist name"/></Form.Item>
       <Form.Item name="slug" label="Slug" rules={[{ required: true }, { max: 180 }]}><Input placeholder="Enter artist slug" /></Form.Item>
       <Form.Item name="location" label="Location" rules={[{ required: true }]}><Input placeholder="Enter artist location" /></Form.Item>
-      <Form.Item name="medium" label="Medium" rules={[{ required: true }]}><Input placeholder="Enter artist medium" /></Form.Item>
       <Form.Item name="imageUrl" label="Portrait image (optional)" className="adm-feature-form-wide" rules={[{ type: "url", message: "The uploaded image URL is invalid." }]}>
         <CloudinaryImageUpload disabled={busy} onUploadingChange={setUploading} />
       </Form.Item>

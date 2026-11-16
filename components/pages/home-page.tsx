@@ -23,6 +23,7 @@ export function HomePage({
 }) {
   const [data, setData] = useState<{ products: Product[]; collections: Collection[] } | null>(null);
   const [error, setError] = useState("");
+  const items = data?.collections?.slice(0, 3) ?? [];
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     let active = true;
@@ -132,34 +133,54 @@ export function HomePage({
           <Link className="text-link" href="/contact">Visit us in Kigali <ArrowRightOutlined /></Link>
         </div>
       </section>
-      <section className="collection-section">
-        <div className="section-heading">
-          <div>
-            <p className="section-kicker">Niyo Arts Center</p>
-            <h2>Curated Works</h2>
+
+
+<section className="collection-section" aria-labelledby="curated-works-title">
+  <div className="section-heading">
+    <div>
+      <p className="section-kicker">Niyo Arts Center</p>
+      <h2 id="curated-works-title">Curated Works</h2>
+    </div>
+    <Link className="text-link" href="/collections">
+      View Curated Works <ArrowRightOutlined />
+    </Link>
+  </div>
+
+  {items.length > 0 ? (
+    <div className="collection-grid" data-count={items.length}>
+      {items.map((collection, index) => (
+        <Link
+          key={collection.slug}
+          href={`/collections/${collection.slug}`}
+          className={`collection-card${index === 0 ? " collection-card--feature" : ""}`}
+        >
+          <div className="collection-image">
+            <img
+              src={collection.image}
+              alt={`${collection.title} collection`}
+              loading="lazy"
+              decoding="async"
+            />
           </div>
-          <Link className="text-link" href="/collections">View Curated Works <ArrowRightOutlined /></Link>
-        </div>
-        <div className="collection-grid">
-          {data?.collections.slice(0, 2).map((collection, index) => (
-            <Link className={`collection-card ${index === 0 ? "collection-card-tall" : ""}`} href={`/collections/${collection.slug}`} key={collection.slug}>
-              <div className="collection-image">
-                <img src={collection.image} alt={`${collection.title} collection`} loading="lazy" decoding="async" />
-              </div>
-              <div className="collection-meta">
-                <p>{collection.title}</p>
-                <h3>{collection.line}</h3>
-                <ArrowRightOutlined />
-              </div>
-            </Link>
-          ))}
-        </div>
-        {!data?.collections?.length && !loading && (
-          <div className="collection-grid">
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No collections available yet" />
+          <div className="collection-meta">
+            <p>{collection.title}</p>
+            <h3>{collection.line}</h3>
+            <ArrowRightOutlined />
           </div>
-        )}
-      </section>
+        </Link>
+      ))}
+    </div>
+  ) : (
+    !loading && (
+      <div className="collection-empty">
+        <Empty
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+          description="No collections available yet"
+        />
+      </div>
+    )
+  )}
+</section>
       <section className="works-section">
         <div className="section-heading">
           <div>
