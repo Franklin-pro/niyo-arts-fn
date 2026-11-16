@@ -12,6 +12,7 @@ import { getArtist, getArtists, getCollection, getCollections, getProduct, getPr
 import type { ProductQuery } from "@/services/api";
 import type { Product } from "./shared";
 import { formatPrice, toArtist, toCollection, toProduct, useResource } from "./shared";
+import { ShoppingBag } from "lucide-react";
 
 const AVATAR_FALLBACK = "https://static.vecteezy.com/system/resources/previews/067/213/562/non_2x/simple-male-avatar-icon-flat-design-profile-picture-free-vector.jpg";
 
@@ -39,7 +40,7 @@ export function ProductCard({ p, onAdd, adding }: { p: Product; onAdd: (p: Produ
             Sold
           </span>
         )}
-        <Link href={`/shop/${p.slug}`}>
+        <Link href={`/gallery/${p.slug}`}>
           <Image className="art-img-main" src={p.image} alt={p.title} width={800} height={1000} unoptimized />
           {p.artistImage && (
             <Image
@@ -66,8 +67,8 @@ export function ProductCard({ p, onAdd, adding }: { p: Product; onAdd: (p: Produ
           icon={<HeartOutlined />}
         />
       </div>
-      <Link href={`/shop/${p.slug}`}>
-        <p className="art-type">{p.type}</p>
+      <Link href={`/gallery/${p.slug}`}>
+        <p className="art-type">{p.size}</p>
         <div className="art-meta">
           <div>
             <h3>{p.title}</h3>
@@ -78,7 +79,7 @@ export function ProductCard({ p, onAdd, adding }: { p: Product; onAdd: (p: Produ
       </Link>
       <Button className="quick-add" type="primary" loading={isAdding} disabled={isAdding || p.sold}
         onClick={() => { void handleAdd(); }}
-        icon={!isAdding && !p.sold ? <ArrowUpOutlined /> : undefined}>
+        icon={!isAdding && !p.sold ? <ShoppingBag /> : undefined}>
         {p.sold ? "Sold" : isAdding ? "buying…" : "Buy Now"}
       </Button>
     </article>
@@ -227,8 +228,8 @@ export function ProductPage({ slug, onAdd, adding }: { slug: string; onAdd: (p: 
 
   return (
     <section className="product-page">
-      <Link className="back-link" href="/shop">
-        <ArrowLeftOutlined /> Back to shop
+      <Link className="back-link" href="/gallery">
+        <ArrowLeftOutlined /> Back to gallery
       </Link>
 
       <div className="product-layout">
@@ -262,9 +263,22 @@ export function ProductPage({ slug, onAdd, adding }: { slug: string; onAdd: (p: 
           <p className="artist-name">
             by {p.artistSlug ? <Link href={`/artists/${p.artistSlug}`}>{p.artist}</Link> : p.artist}
           </p>
+          
+          <div className="product-section">
+            <h2>About this work</h2>
+            <p className="product-description">{p.description || "No description provided."}</p>
+          </div>
+              <dl className="product-facts">
+            <div><dt className="font">Medium</dt><dd>{p.type}</dd></div>
+              {p.size && <div><dt>Size</dt><dd>{p.size}</dd></div>}
+            <div>
+              <dt>Artist</dt>
+              <dd>{p.artistSlug ? <Link href={`/artists/${p.artistSlug}`}>{p.artist}</Link> : p.artist}</dd>
+            </div>
+          </dl>
 
           <p className="product-price">
-            <span>{p.currency}</span> {p.price.toLocaleString()}
+            <span className="currency">{p.currency}</span> {p.price.toLocaleString()}
           </p>
 
           <div className="product-buy">
@@ -275,7 +289,7 @@ export function ProductPage({ slug, onAdd, adding }: { slug: string; onAdd: (p: 
               loading={isAdding}
               disabled={isAdding || p.sold}
               onClick={() => { void handleAdd(); }}
-              icon={!isAdding && !p.sold ? <ArrowUpOutlined /> : undefined}
+              icon={!isAdding && !p.sold ? <ShoppingBag /> : undefined}
             >
               {p.sold ? "Sold" : isAdding ? "Buying…" : "Buy Now"}
             </Button>
@@ -284,19 +298,8 @@ export function ProductPage({ slug, onAdd, adding }: { slug: string; onAdd: (p: 
             </p>
           </div>
 
-          <div className="product-section">
-            <h2>About this work</h2>
-            <p className="product-description">{p.description || "No description provided."}</p>
-          </div>
 
-          <dl className="product-facts">
-            <div><dt>Type</dt><dd>{p.type}</dd></div>
-              {p.size && <div><dt>Size</dt><dd>{p.size}</dd></div>}
-            <div>
-              <dt>Artist</dt>
-              <dd>{p.artistSlug ? <Link href={`/artists/${p.artistSlug}`}>{p.artist}</Link> : p.artist}</dd>
-            </div>
-          </dl>
+      
         </div>
       </div>
     </section>
@@ -334,7 +337,7 @@ export function Collections({ slug }: { slug?: string }) {
                 <p className="collection-text">{c.text}</p>
                 <div className="mini-works">
                   {c.products.map((w) => (
-                    <Link href={`/shop/${w.slug}`} className="mini-work" key={w.slug}>
+                    <Link href={`/gallery/${w.slug}`} className="mini-work" key={w.slug}>
                       <Image src={w.image} alt={w.title} width={400} height={400} style={{ height: "auto" }} unoptimized />
                       <span>{w.title}</span>
                       <small>{formatPrice(w.price, w.currency)}</small>
@@ -411,7 +414,7 @@ export function Artists({ slug }: { slug?: string }) {
           {artist.products.length ? (
             <div className="artist-profile-work-grid">
               {artist.products.map((product) => (
-                <Link key={product.slug} href={`/shop/${encodeURIComponent(product.slug)}`} className="artist-profile-work">
+                <Link key={product.slug} href={`/gallery/${encodeURIComponent(product.slug)}`} className="artist-profile-work">
                   <Image src={product.image} alt={product.title} width={400} height={500} style={{ height: "auto" }} unoptimized />
                   <span>{product.title}</span>
                   <small>{formatPrice(product.price, product.currency)}</small>

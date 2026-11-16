@@ -14,7 +14,7 @@ import {
   Upload,
 } from "antd";
 import type { UploadProps } from "antd";
-import { DeleteOutlined, UploadOutlined } from "@ant-design/icons";
+import { DeleteOutlined, EyeOutlined, UploadOutlined } from "@ant-design/icons";
 import { AdminFeedback, AdminPageHeader } from "@/features/admin/admin-shared";
 import { adminApi, getCafeMenuPdfUrl } from "@/services/api";
 import { safeExternalUrl } from "@/lib/safe-url";
@@ -49,16 +49,20 @@ function MenuCard({
   const [type, setType] = useState<CafeMenuType>("food");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const [fixedType, setFixedType] = useState(false);
   const { label } = MENUS.find((menu) => menu.type === type) ?? MENUS[0];
   const url = getCafeMenuPdfUrl(menus, type);
 
-  const choose: UploadProps["beforeUpload"] = (picked) => {
+  // `forType` is set when the file was picked from a specific menu's image; otherwise the modal asks which menu.
+  const choose = (forType?: CafeMenuType): UploadProps["beforeUpload"] => (picked) => {
     if (picked.type !== "application/pdf" && !picked.name.toLowerCase().endsWith(".pdf")) {
       onError("Choose a PDF file for the menu.");
     } else if (picked.size > MAX_MENU_SIZE) {
       onError("The menu PDF must be 20 MB or smaller.");
     } else {
       onError("");
+      setType(forType ?? MENUS.find((menu) => !getCafeMenuPdfUrl(menus, menu.type))?.type ?? "food");
+      setFixedType(Boolean(forType));
       setFile(picked);
     }
     return Upload.LIST_IGNORE;
@@ -84,29 +88,34 @@ function MenuCard({
       className="adm-antd-card"
       title="Cafe menu"
       variant="borderless"
-      extra={
-        <Upload accept="application/pdf,.pdf" showUploadList={false} beforeUpload={choose}>
-          <Button type="primary" icon={<UploadOutlined />}>Upload menu</Button>
-        </Upload>
-      }
     >
       <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
         {MENUS.map((menu) => {
           const menuUrl = safeExternalUrl(getCafeMenuPdfUrl(menus, menu.type));
           return (
             <div key={menu.type} style={{ width: 310, maxWidth: "100%" }}>
-              {menuUrl ? (
-                <a className="cafe-menu-card" href={menuUrl} target="_blank" rel="noopener noreferrer">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={MENU_COVERS[menu.type]} alt={`Open the ${menu.label} PDF`} />
-                </a>
-              ) : (
-                <div
-                  style={{ width: "100%", aspectRatio: "310 / 284", display: "grid", placeItems: "center", background: "#fafafa", border: "1px dashed #d9d9d9" }}
-                >
-                  <Typography.Text type="secondary">Not uploaded</Typography.Text>
+              <div className="cafe-menu-slot">
+                {menuUrl ? (
+                  <div className="cafe-menu-card">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={MENU_COVERS[menu.type]} alt={`${menu.title} cover`} />
+                  </div>
+                ) : (
+                  <div
+                    style={{ width: "100%", aspectRatio: "310 / 284", display: "grid", placeItems: "center", background: "#fafafa", border: "1px dashed #d9d9d9" }}
+                  >
+                    <Typography.Text type="secondary">Not uploaded</Typography.Text>
+                  </div>
+                )}
+                <div className="cafe-menu-actions">
+                  {menuUrl && (
+                    <Button href={menuUrl} target="_blank" rel="noopener noreferrer" icon={<EyeOutlined />}>View menu</Button>
+                  )}
+                  <Upload accept="application/pdf,.pdf" showUploadList={false} beforeUpload={choose(menu.type)}>
+                    <Button type="primary" icon={<UploadOutlined />}>{menuUrl ? "Replace menu" : "Upload menu"}</Button>
+                  </Upload>
                 </div>
-              )}
+              </div>
               <Typography.Text strong style={{ display: "block", marginTop: 8 }}>{menu.title}</Typography.Text>
             </div>
           );
@@ -123,18 +132,22 @@ function MenuCard({
 >
   <Typography.Paragraph type="secondary">{file?.name}</Typography.Paragraph>
 
-  <Radio.Group
-    value={type}
-    onChange={(event) => setType(event.target.value as CafeMenuType)}
-  >
-    <Space orientation="vertical">
-      {MENUS.map((menu) => (
-        <Radio key={menu.type} value={menu.type}>
-          {menu.title}
-        </Radio>
-      ))}
-    </Space>
-  </Radio.Group>
+  {fixedType ? (
+    <Typography.Text strong>{MENUS.find((menu) => menu.type === type)?.title}</Typography.Text>
+  ) : (
+    <Radio.Group
+      value={type}
+      onChange={(event) => setType(event.target.value as CafeMenuType)}
+    >
+      <Space orientation="vertical">
+        {MENUS.map((menu) => (
+          <Radio key={menu.type} value={menu.type}>
+            {menu.title}
+          </Radio>
+        ))}
+      </Space>
+    </Radio.Group>
+  )}
 
   {url && (
     <Typography.Paragraph type="warning" style={{ marginTop: 12 }}>

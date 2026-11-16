@@ -634,7 +634,7 @@ export function OrderDetail({ reference }: { reference: string }) {
                     ? <img src={item.imageUrl} alt={item.title} className="acct-order-image" />
                     : <InboxOutlined className="text-xl text-zinc-400" />}
                   <div className="acct-listy-order-meta">
-                    <Link href={`/shop/${item.productSlug}`}>{item.title}</Link>
+                    <Link href={`/gallery/${item.productSlug}`}>{item.title}</Link>
                     <span className="text-sm text-zinc-500">{item.artistName && <>{item.artistName} · </>}{money(item.unitPrice)} × {item.quantity}</span>
                   </div>
                   <strong>{money(Number(item.unitPrice) * item.quantity)}</strong>

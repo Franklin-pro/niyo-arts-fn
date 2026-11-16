@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { Suspense } from "react";
 import { useState } from "react";
-import { Alert, Badge, Drawer, Menu } from "antd";
+import { Alert, Badge, Button, Drawer, Menu } from "antd";
 import { LinkButton } from "@/components/ui/link-button";
 import {
-  SearchOutlined, ShoppingOutlined, UserOutlined,
+  CloseOutlined, MenuOutlined, SearchOutlined, ShoppingOutlined, UserOutlined,
 } from "@ant-design/icons";
 import { useAuth, useCart } from "@/components/site-provider";
 import { nav } from "./pages/shared";
@@ -40,8 +40,17 @@ const FoundationPage = dynamic(() => import("./pages/foundation").then((module) 
 const EventDetail = dynamic(() => import("@/features/foundation/event-detail").then((module) => module.EventDetail), { loading: RouteLoading });
 const CafePage = dynamic(() => import("./pages/cafe").then((module) => module.CafePage), { loading: RouteLoading });
 
-function Header({ cart, open, onMenu, user, authLoading }: { cart: number; open: boolean; onMenu: () => void; user: ReturnType<typeof useAuth>["user"]; authLoading: boolean }) {
-  const navItems = nav.map(([label, href]) => ({ key: href, label: <Link href={href}>{label}</Link> }));
+function Header({ cart, open, onMenu, onCloseMenu, user, authLoading }: { cart: number; open: boolean; onMenu: () => void; onCloseMenu: () => void; user: ReturnType<typeof useAuth>["user"]; authLoading: boolean }) {
+  const pathname = usePathname();
+  const navItems = nav.map(([label, href]) => {
+    const base = href.split("?")[0];
+    const active = base === "/" ? pathname === "/" : pathname === base || pathname.startsWith(`${base}/`);
+    return {
+      key: href,
+      className: active ? "nav-item-active" : undefined,
+      label: <Link href={href} aria-current={active ? "page" : undefined}>{label}</Link>,
+    };
+  });
   return (
     <header className="site-header">
       <Link className="wordmark" href="/" aria-label="Niyo Arts home">
@@ -63,12 +72,17 @@ function Header({ cart, open, onMenu, user, authLoading }: { cart: number; open:
         <Badge count={cart} size="small" offset={[-3, 5]}>
           <LinkButton href="/cart" type="text" aria-label={`Cart, ${cart} items`} icon={<ShoppingOutlined />} />
         </Badge>
-        {/* <Button className="menu-toggle" type="text" onClick={onMenu}
-          aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open}
-          icon={<MenuOutlined />} /> */}
+        <Button
+          className="menu-toggle"
+          type="text"
+          onClick={onMenu}
+          aria-label={open ? "Close navigation" : "Open navigation"}
+          aria-expanded={open}
+          icon={open ? <CloseOutlined /> : <MenuOutlined />}
+        />
       </div>
-      <Drawer title="Explore Niyo Arts" placement="right" open={open} onClose={onMenu} className="store-nav-drawer">
-        <Menu mode="vertical" selectable={false} items={navItems} onClick={onMenu} />
+      <Drawer title="Explore Niyo Arts" placement="left" open={open} onClose={onCloseMenu} className="store-nav-drawer">
+        <Menu mode="vertical" selectable={false} items={navItems} onClick={onCloseMenu} />
       </Drawer>
     </header>
   );
@@ -109,7 +123,6 @@ function Footer() {
       <div className="footer-bottom">
         <span>&copy; {new Date().getFullYear()} Niyo Arts all rights reserved</span>
         <span>25 KG 572 street, Kigali, Rwanda · +250 788 932 111</span>
-        <span>USD / EN</span>
       </div>
     </footer>
   );
@@ -143,7 +156,7 @@ export default function SiteApp({ path }: { path: string }) {
 
   if (isHome) {
     body = <HomePage onAdd={addAndCheckout} adding={cartLoading} />;
-  } else if (route[0] === "shop" && route[1]) {
+  } else if ((route[0] === "shop" || route[0] === "gallery") && route[1]) {
     body = <ProductPage slug={route[1]} onAdd={addAndCheckout} adding={cartLoading} />;
   } else if (route[0] === "shop" || route[0] === "gallery") {
     body = <Listing mode={route[0]} onAdd={addAndCheckout} adding={cartLoading} />;
@@ -216,7 +229,14 @@ export default function SiteApp({ path }: { path: string }) {
     <>
       {showStorefrontChrome && (
         <>
-          <Header cart={cart.length} open={menu} onMenu={() => setMenu(!menu)} user={user} authLoading={authLoading} />
+          <Header
+            cart={cart.length}
+            open={menu}
+            onMenu={() => setMenu((isOpen) => !isOpen)}
+            onCloseMenu={() => setMenu(false)}
+            user={user}
+            authLoading={authLoading}
+          />
           {cartError && (
             <Alert
               type="error"
