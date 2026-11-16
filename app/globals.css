@@ -144,7 +144,7 @@ em { font-style: italic; }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 
 @media (min-width: 600px) { .header-actions a:nth-child(2) { display: flex; } }
-@media (min-width: 960px) {
+@media (min-width: 1024px) {
   .main-nav { display: flex; }
   .menu-toggle, .mobile-menu { display: none; }
   .header-actions a:nth-child(3) { display: flex; }
@@ -496,15 +496,9 @@ em { font-style: italic; }
 .quick-add svg { width: .85rem; height: .85rem; }
 
 /* ---------- Gallery masonry ---------- */
-.art-grid.gallery-masonry { display: block; column-count: 1; column-gap: 1.5rem; }
-.gallery-masonry .art-card { break-inside: avoid; margin-bottom: 3rem; }
-.gallery-masonry .art-card:nth-child(4n+1) .art-image { aspect-ratio: 3 / 4; }
-.gallery-masonry .art-card:nth-child(4n+2) .art-image { aspect-ratio: 1 / 1; }
-.gallery-masonry .art-card:nth-child(4n+3) .art-image { aspect-ratio: 4 / 5; }
-.gallery-masonry .art-card:nth-child(4n+4) .art-image { aspect-ratio: 5 / 4; }
-@media (min-width: 600px)  { .art-grid.gallery-masonry { column-count: 2; } }
-@media (min-width: 1024px) { .art-grid.gallery-masonry { column-count: 3; column-gap: 1.75rem; } }
-@media (min-width: 1700px) { .art-grid.gallery-masonry { column-count: 4; } }
+/* Uniform grid: every gallery image has the same width and height. */
+.gallery-masonry .art-image { aspect-ratio: 4 / 5; }
+.gallery-masonry .art-image img { width: 100%; height: 100%; object-fit: cover; }
 
 /* ---------- Footer ---------- */
 .site-footer { display: grid; grid-template-columns: 1fr; gap: 3rem; padding-block: 4.5rem 1.75rem; background: var(--ink); color: #fff; }
@@ -772,7 +766,7 @@ em { font-style: italic; }
 /* ---------- Facts ---------- */
 .product-facts { max-width: 34rem; margin: 1.5rem 0 0; border-top: 1px solid var(--line); }
 .product-facts > div { display: flex; justify-content: space-between; gap: 1rem; padding: .8rem 0; border-bottom: 1px solid var(--line); font-size: .92rem; }
-.product-facts dt { color: var(--muted); }
+.product-facts dt { color: var(--muted); font-weight: 900; }
 .product-facts dd { margin: 0; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
 .product-facts a { border-bottom: 1px solid var(--line-2); }
 .product-facts a:hover { border-color: var(--ink); }
@@ -793,6 +787,9 @@ em { font-style: italic; }
 .cart-item h3 { margin-bottom: .25rem; font-family: var(--serif); font-size: 1.25rem; font-weight: 400; }
 .cart-item p { font-size: .85rem; color: var(--muted); }
 .cart-item .art-type { margin: 0 0 .35rem; }
+.currency{
+  font-weight: 900;
+}
 .cart-item button svg { width: 1.05rem; height: 1.05rem; }
 .summary { padding: 1.5rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-sm); }
 .summary p { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 1rem; font-size: .92rem; color: var(--ink-2); }
@@ -2432,6 +2429,12 @@ em { font-style: italic; }
   background: transparent;
 }
 .site-header .main-nav.ant-menu .ant-menu-item { padding-inline: .8rem; }
+.site-header .main-nav.ant-menu .ant-menu-item.nav-item-active::after,
+.site-header .main-nav.ant-menu .ant-menu-item.nav-item-active:hover::after {
+  inset-inline: .8rem;
+  border-bottom: 2px solid #b28a27;
+  opacity: 1;
+}
 .site-header .header-actions .ant-btn {
   display: inline-flex;
   align-items: center;
@@ -2447,9 +2450,9 @@ em { font-style: italic; }
 .site-header .header-actions .ant-badge { line-height: 1; }
 .store-nav-drawer .ant-menu { border-inline-end: 0; }
 .store-nav-drawer .ant-menu-item { height: 48px; margin-inline: 0; }
-@media (min-width: 960px) {
+@media (min-width: 1024px) {
   .site-header .main-nav.ant-menu { display: flex; }
-  .site-header .menu-toggle { display: none; }
+  .site-header .header-actions .menu-toggle { display: none; }
 }
 
 .adm-side .ant-menu {
@@ -2681,6 +2684,22 @@ em { font-style: italic; }
   padding-top: 59px;
   box-sizing: border-box;
 }
+.cafe-menu-slot { position: relative; width: 100%; }
+.cafe-menu-actions {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  background: rgba(10, 11, 14, .55);
+  opacity: 0;
+  transition: opacity .2s ease;
+}
+.cafe-menu-slot:hover .cafe-menu-actions,
+.cafe-menu-slot:focus-within .cafe-menu-actions { opacity: 1; }
+@media (hover: none) { .cafe-menu-actions { opacity: 1; background: rgba(10, 11, 14, .35); } }
 .cafe-menu-card {
   position: relative;
   display: block;
