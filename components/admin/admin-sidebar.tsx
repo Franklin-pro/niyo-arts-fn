@@ -28,7 +28,7 @@ const links = [
   { href: "/admin/contacts", label: "Messages", icon: <MailOutlined /> },
 ];
 
-export function AdminSidebar() {
+export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const { message } = App.useApp();
   const router = useRouter();
@@ -66,6 +66,7 @@ export function AdminSidebar() {
           icon,
           label: <Link href={href}>{label}</Link>,
         }))}
+        onClick={onNavigate}
       />
 
       <div className="adm-side-footer">
