@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { Alert, Carousel, Empty, Spin } from "antd";
 import { ArrowRightOutlined } from "@ant-design/icons";
-import { getCollections, getProducts } from "@/services/api";
+import { getArtists, getCafeGallery, getCollections, getProducts } from "@/services/api";
 import { ProductCard } from "./catalog-pages";
 import { toCollection, toProduct } from "./shared";
 import type { Collection, Product } from "./shared";
@@ -56,8 +56,46 @@ export function HomePage({
   const [error, setError] = useState("");
   const items = data?.collections?.slice(0, 3) ?? [];
   const [loading, setLoading] = useState(true);
+  const [cafeImage, setCafeImage] = useState("");
+  const [artists, setArtists] = useState<{ slug: string; name: string; image: string; bio: string }[]>([]);
+  const [artistIndex, setArtistIndex] = useState(0);
+
+  useEffect(() => {
+    if (artists.length < 2) return;
+    const timer = window.setInterval(() => setArtistIndex((index) => (index + 1) % artists.length), 5000);
+    return () => window.clearInterval(timer);
+  }, [artists.length]);
+
   useEffect(() => {
     let active = true;
+    // Optional: artists with a real portrait for the mission section. Failure keeps the static image.
+    getArtists()
+      .then(({ data: list }) => {
+        if (!active) return;
+        setArtists(
+          list
+            .filter((artist) => artist.imageUrl)
+            .map((artist) => ({
+              slug: artist.slug,
+              name: artist.name,
+              image: artist.imageUrl as string,
+              // Bios may contain HTML; keep plain text only so it can be truncated.
+              bio: new DOMParser().parseFromString(artist.bio || "", "text/html").body.textContent?.trim() ?? "",
+            })),
+        );
+      })
+      .catch(() => { /* static mission image stays */ });
+    // Optional: the newest cafe gallery photo. Failure keeps the static cafe image.
+    getCafeGallery()
+      .then(({ data: images }) => {
+        if (!active) return;
+        const usable = images
+          .filter((image) => (image.imageUrl || image.url) && image.status !== "draft")
+          .sort((a, b) => (Date.parse(b.createdAt ?? "") || 0) - (Date.parse(a.createdAt ?? "") || 0));
+        const url = usable[0]?.imageUrl || usable[0]?.url;
+        if (url) setCafeImage(url);
+      })
+      .catch(() => { /* static fallback image stays */ });
     Promise.all([getProducts({ limit: 3 }), getCollections()])
       .then(([productResult, collectionResult]) => {
         if (!active) return;
@@ -75,34 +113,52 @@ export function HomePage({
     return () => { active = false; };
   }, []);
 
+  const latest = data?.products.find((product) => product.image);
+
   return (
     <>
      <Carousel className="hero-carousel" autoplay={{ dotDuration: true }} autoplaySpeed={2500}>
   <div>
     <section className="hero-section">
       <div className="hero-copy">
-        <p className="eyebrow">Niyo Arts Center · Kigali, Rwanda</p>
-        <h1>Discover the gallery.</h1>
-        <p className="hero-description">
-          Explore the work of 17 artists in residence from the Great Lakes region.
-        </p>
-        <Link className="circle-link" href="/gallery" aria-label="Visit the gallery">
-          Visit gallery <ArrowRightOutlined />
-        </Link>
+        {latest ? (
+          <>
+            <p className="eyebrow">Latest artwork · Niyo Arts Center</p>
+            <h1>{latest.title}</h1>
+            <p className="hero-description">
+              By {latest.artist}{latest.size ? ` · ${latest.size}` : ""}
+            </p>
+            <Link className="circle-link" href={`/gallery/${latest.slug}`} aria-label={`View ${latest.title}`}>
+              View artwork <ArrowRightOutlined />
+            </Link>
+          </>
+        ) : (
+          <>
+            <p className="eyebrow">Niyo Arts Center · Kigali, Rwanda</p>
+            <h1>Discover the gallery.</h1>
+            <p className="hero-description">
+              Explore the work of 17 artists in residence from the Great Lakes region.
+            </p>
+            <Link className="circle-link" href="/gallery" aria-label="Visit the gallery">
+              Visit gallery <ArrowRightOutlined />
+            </Link>
+          </>
+        )}
       </div>
 
       <div className="hero-image-wrap">
         <Image
-          src={galleryHero}
-          alt="Artists and community at Niyo Arts Center"
+          src={latest ? latest.image : galleryHero}
+          alt={latest ? `${latest.title} by ${latest.artist}` : "Artists and community at Niyo Arts Center"}
           fill
           priority
+          unoptimized={Boolean(latest)}
           sizes="(min-width: 960px) 58vw, 100vw"
           style={{ objectFit: "cover" }}
         />
         <div className="image-caption">
-          <span>Niyo Arts Center</span>
-          <span>Kigali, Rwanda</span>
+          <span>{latest ? latest.artist : "Niyo Arts Center"}</span>
+          <span>{latest ? "Latest artwork" : "Kigali, Rwanda"}</span>
         </div>
       </div>
     </section>
@@ -123,9 +179,10 @@ export function HomePage({
 
       <div className="hero-image-wrap cafe-hero-image">
         <Image
-          src={cafeHero}
+          src={cafeImage || cafeHero}
           alt="Inside Niyo Art Cafe"
           fill
+          unoptimized={Boolean(cafeImage)}
           sizes="(min-width: 960px) 58vw, 100vw"
           style={{ objectFit: "cover" }}
         />
@@ -138,21 +195,60 @@ export function HomePage({
   </div>
 </Carousel>
       <section className="intro-section">
-        <p className="section-kicker">Our mission</p>
+        <p className="section-kicker">Our artists</p>
         <div className="intro-copy">
-          <h2>A space for Rwandan creative artists.</h2>
-          <p className="intro-text">
-            Niyo Arts Center provides a space for Rwandan creative artists to explore their talents and express themselves freely.
-          </p>
-          <Link className="text-link" href="/artists">Meet our artists <ArrowRightOutlined /></Link>
+          {artists.length ? (
+            <div key={artists[artistIndex].slug} className="intro-fade" aria-live="off">
+              <h2>{artists[artistIndex].name}</h2>
+              <p className="intro-text intro-bio">
+                {artists[artistIndex].bio || "Artist at Niyo Arts Center, Kigali."}
+                
+              </p>
+            </div>
+          ) : (
+            <>
+              <h2>A space for Rwandan creative artists.</h2>
+              <p className="intro-text">
+                Niyo Arts Center provides a space for Rwandan creative artists to explore their talents and express themselves freely.
+              </p>
+            </>
+          )}
+          <Link className="text-link" href={artists.length ? `/artists/${artists[artistIndex].slug}` : "/artists"}>
+            {artists.length ? "View profile" : "Meet our artists"} <ArrowRightOutlined />
+          </Link>
         </div>
-        <div className="intro-image">
-          <Image
-            src={missionImage}
-            alt="Artists performing at Niyo Arts Center"
-            sizes="(min-width: 960px) 42vw, 100vw"
-          />
-        </div>
+        {artists.length ? (
+          <div className="intro-image intro-image--rotator">
+            {artists.map((artist, index) => (
+              <Image
+                key={artist.slug}
+                className={index === artistIndex ? "is-active" : undefined}
+                src={artist.image}
+                alt={index === artistIndex ? `Portrait of ${artist.name}` : ""}
+                aria-hidden={index !== artistIndex}
+                fill
+                unoptimized
+                sizes="(min-width: 960px) 42vw, 100vw"
+              />
+            ))}
+            <Link
+              className="intro-artist-caption"
+              href={`/artists/${artists[artistIndex].slug}`}
+              aria-live="off"
+            >
+              <small>Artist at Niyo</small>
+              <strong>{artists[artistIndex].name}</strong>
+            </Link>
+          </div>
+        ) : (
+          <div className="intro-image">
+            <Image
+              src={missionImage}
+              alt="Artists performing at Niyo Arts Center"
+              sizes="(min-width: 960px) 42vw, 100vw"
+            />
+          </div>
+        )}
       </section>
       <section className="cafe-section">
         <p className="section-kicker">Niyo Art Cafe</p>

@@ -34,55 +34,51 @@ export function ProductCard({ p, onAdd, adding }: { p: Product; onAdd: (p: Produ
     }
   };
   return (
-    <article className="art-card">
-      <div className="art-image">
+    <article className={`pc-card${p.sold ? " is-sold" : ""}`}>
+      <div className="pc-media">
         {p.sold && (
-          <span style={{ position: "absolute", top: 12, left: 12, zIndex: 2, background: "#b42318", color: "#fff", padding: "2px 10px", fontSize: 12, letterSpacing: 1, textTransform: "uppercase" }}>
-            Sold
-          </span>
+          <span className="pc-badge"><i aria-hidden="true" />Sold</span>
         )}
-        <Link href={`/gallery/${p.slug}`}>
-          <Image className="art-img-main" src={p.image} alt={p.title} width={800} height={1000} unoptimized />
+        <Link href={`/gallery/${p.slug}`} className="pc-media-link" aria-label={`View ${p.title} by ${p.artist}`}>
+          <Image className="pc-img pc-img-main" src={p.image} alt={p.title} width={480} height={600} unoptimized />
           {p.artistImage && (
             <Image
-              className="art-img-artist"
+              className="pc-img pc-img-artist"
               src={p.artistImage}
               alt=""
               aria-hidden="true"
-              width={800}
-              height={1000}
+              width={480}
+              height={600}
               unoptimized
             />
           )}
-          <span className="art-artist-overlay" aria-hidden="true">
+          <span className="pc-overlay" aria-hidden="true">
             <small>Artwork by</small>
             <strong>{p.artist}</strong>
           </span>
         </Link>
         <Button
           type="text"
-          className={liked ? "liked art-like-button" : "art-like-button"}
+          className={liked ? "pc-like is-liked" : "pc-like"}
           onClick={() => setLiked(!liked)}
           aria-label={liked ? "Remove from wishlist" : "Add to wishlist"}
           aria-pressed={liked}
           icon={<HeartOutlined />}
         />
       </div>
-      <Link href={`/gallery/${p.slug}`}>
-        <p className="art-type">{p.size}</p>
-        <div className="art-meta">
-          <div>
-            <h3>{p.title}</h3>
-            <p>{p.artist}</p>
-          </div>
-          <strong>{formatPrice(p.price, p.currency)}</strong>
-        </div>
+      <Link href={`/gallery/${p.slug}`} className="pc-caption">
+        <h3 className="pc-title" title={p.title}>{p.title}</h3>
+        <p className="pc-artist">{p.artist}</p>
+        <p className="pc-size">{p.size}</p>
       </Link>
-      <Button className="quick-add" type="primary" loading={isAdding} disabled={isAdding || p.sold}
-        onClick={() => { void handleAdd(); }}
-        icon={!isAdding && !p.sold ? <ShoppingBag /> : undefined}>
-        {p.sold ? "Sold" : isAdding ? "buying…" : "Buy Now"}
-      </Button>
+      <div className="pc-footer">
+        <strong className="pc-price">{formatPrice(p.price, p.currency)}</strong>
+        <Button className="pc-buy" loading={isAdding} disabled={isAdding || p.sold}
+          onClick={() => { void handleAdd(); }}
+          icon={!isAdding && !p.sold ? <ShoppingBag /> : undefined}>
+          {p.sold ? "Sold" : isAdding ? "Buying…" : "Buy now"}
+        </Button>
+      </div>
     </article>
   );
 }
@@ -444,46 +440,51 @@ export function Artists({ slug }: { slug?: string }) {
       <section className="artists-page">
         {loading && <p role="status">Loading artists…</p>}
         {error && <p className="field-error" role="alert">{error}</p>}
-        <div className="artist-grid">
+        <div className="art-grid">
           {data?.map((a) => {
             const works = a.products;
             const latest = works[works.length - 1];
             return (
-              <Link key={a.slug} href={`/artists/${a.slug}`} className="artist-card">
-                <div className="artist-image">
-                  <Image className="artist-photo" src={a.image || AVATAR_FALLBACK} alt={`Work by ${a.name}`} width={800} height={1000} unoptimized />
+              <Link key={a.slug} href={`/artists/${a.slug}`} className="pc-card pc-artist-card">
+                <div className="pc-media">
+                  {a.image ? (
+                    <Image className="pc-img pc-img-main" src={a.image} alt={`Work by ${a.name}`} width={480} height={600} unoptimized />
+                  ) : (
+                    <div className="pc-avatar pc-img-main" role="img" aria-label={`${a.name} avatar`}>
+                      <span>{a.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?"}</span>
+                    </div>
+                  )}
                   {latest && (
                     <>
                       <Image
-                        className="artist-latest"
+                        className="pc-img pc-img-artist"
                         src={latest.image}
                         alt=""
                         aria-hidden="true"
-                        width={800}
-                        height={1000}
+                        width={480}
+                        height={600}
                         unoptimized
                       />
-                      <span className="artist-latest-label" aria-hidden="true">
+                      <span className="pc-overlay" aria-hidden="true">
                         <small>Latest work</small>
                         <strong>{latest.title}</strong>
-                        <em>{formatPrice(latest.price, latest.currency)}</em>
                       </span>
                     </>
                   )}
                 </div>
-                <div className="artist-info">
-                  <div>
-                    <h3>{a.name}</h3>
-                    <p className="artist-medium">{a.medium}</p>
-                  </div>
-                  <span className="artist-location">{a.location}</span>
+                <div className="pc-caption">
+                  <h3 className="pc-title" title={a.name}>{a.name}</h3>
+                  <p className="pc-artist">{a.medium}</p>
+                  <p className="pc-size">{a.location}</p>
                 </div>
-                <ProductDescription description={a.bio} className="artist-bio w-96 truncate" />
-                <p className="artist-stats">
-                  {a.workCount ?? works.length} {((a.workCount ?? works.length) === 1) ? "work" : "works"}
-                  {a.startingPrice !== null && a.startingPrice !== undefined ? ` · from $${a.startingPrice.toLocaleString()}` : ""}
-                </p>
-                {/* {slug && <p className="w-32 truncate">{a.bio}</p>} */}
+                <div className="pc-footer">
+                  <strong className="pc-price">
+                    {a.workCount ?? works.length} {((a.workCount ?? works.length) === 1) ? "work" : "works"}
+                  </strong>
+                  {a.startingPrice !== null && a.startingPrice !== undefined && (
+                    <span className="pc-from">from ${a.startingPrice.toLocaleString()}</span>
+                  )}
+                </div>
               </Link>
             );
           })}
