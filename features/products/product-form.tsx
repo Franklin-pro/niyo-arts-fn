@@ -8,7 +8,9 @@ import type { UploadFile, UploadProps } from "antd";
 import { ArrowLeftOutlined, InboxOutlined, PlusOutlined } from "@ant-design/icons";
 import { CloudinaryImageUpload } from "@/components/admin/cloudinary-image-upload";
 import { AdminFeedback, AdminPageHeader, useAdminResource } from "@/features/admin/admin-shared";
+import { ProductDescriptionEditor } from "@/features/products/product-description-editor";
 import { slugFromTitle, toAdminRows } from "@/lib/admin-utils";
+import { sanitizeProductDescription } from "@/lib/product-description";
 import { adminApi } from "@/services/api";
 import type { AdminArtistInput, AdminProductInput, ProductStatus } from "@/services/api";
 
@@ -132,7 +134,11 @@ export function ProductForm({ slug }: { slug?: string }) {
     setBusyStatus(status);
     setError("");
     try {
-      const input: AdminProductInput = { ...values, status };
+      const input: AdminProductInput = {
+        ...values,
+        description: sanitizeProductDescription(values.description),
+        status,
+      };
       if (slug) {
         await adminApi.products.update(slug, input, {
           ...(front ? { front } : {}),
@@ -284,7 +290,14 @@ export function ProductForm({ slug }: { slug?: string }) {
             </div>
           </Upload>
         </Form.Item>
-        <Form.Item name="description" label="Description" className="adm-feature-form-wide" rules={[{ required: true }]}><Input.TextArea rows={5} placeholder="Enter product description" /></Form.Item>
+        <Form.Item
+          name="description"
+          label="Description"
+          className="adm-feature-form-wide"
+          rules={[{ required: true, message: "Enter a description for the artwork." }]}
+        >
+          <ProductDescriptionEditor />
+        </Form.Item>
         <Form.Item className="adm-feature-form-actions">
           <Space wrap>
             <Button onClick={() => submitAs("draft")} loading={busyStatus === "draft"} disabled={busy}>Save as draft</Button>

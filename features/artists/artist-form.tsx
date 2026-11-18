@@ -9,6 +9,8 @@ import { AdminFeedback, AdminPageHeader, useAdminResource } from "@/features/adm
 import { slugFromTitle, toAdminRows } from "@/lib/admin-utils";
 import { adminApi } from "@/services/api";
 import type { AdminArtistInput } from "@/services/api";
+import { ProductDescriptionEditor } from "../products/product-description-editor";
+import { sanitizeProductDescription } from "@/lib/product-description";
 
 const EMPTY: AdminArtistInput = { slug: "", name: "", location: "", bio: "", imageUrl: "" };
 
@@ -37,8 +39,9 @@ export function ArtistForm({ slug }: { slug?: string }) {
   const save = async (values: AdminArtistInput) => {
     setBusy(true); setError("");
     try {
-      if (slug) await adminApi.artists.update(slug, values);
-      else await adminApi.artists.create(values);
+      const input = { ...values, bio: sanitizeProductDescription(values.bio) };
+      if (slug) await adminApi.artists.update(slug, input);
+      else await adminApi.artists.create(input);
       router.push("/admin/artists"); router.refresh();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to save artist."); }
     finally { setBusy(false); }
@@ -60,7 +63,9 @@ export function ArtistForm({ slug }: { slug?: string }) {
       <Form.Item name="imageUrl" label="Portrait image (optional)" className="adm-feature-form-wide" rules={[{ type: "url", message: "The uploaded image URL is invalid." }]}>
         <CloudinaryImageUpload disabled={busy} onUploadingChange={setUploading} />
       </Form.Item>
-      <Form.Item name="bio" label="Bio" className="adm-feature-form-wide" rules={[{ required: true }]}><Input.TextArea rows={5} placeholder="Enter artist bio ..." /></Form.Item>
+      <Form.Item name="bio" label="Bio" className="adm-feature-form-wide" rules={[{ required: true }]}>
+        <ProductDescriptionEditor/>
+      </Form.Item>
       <Form.Item className="adm-feature-form-actions"><Button type="primary" htmlType="submit" loading={busy} disabled={uploading}>Save artist</Button></Form.Item>
     </Form>
   </>;

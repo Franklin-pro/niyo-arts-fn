@@ -9,6 +9,7 @@ import { toAdminRows, formatAdminDate, formatAdminPrice } from "@/lib/admin-util
 import type { AdminRecord } from "@/lib/admin-utils";
 import { adminApi, getProductGallery } from "@/services/api";
 import { safeExternalUrl } from "@/lib/safe-url";
+import { ProductDescription } from "@/components/product-description";
 
 const EMPTY = "—";
 
@@ -195,9 +196,11 @@ export function ProductDetail({ slug }: { slug: string }) {
 
               <div className="adm-pd-block">
                 <h3>Description</h3>
-                <Typography.Paragraph className="adm-product-description">
-                  {text(product.description, "No description provided.")}
-                </Typography.Paragraph>
+                {product.description ? (
+                  <ProductDescription description={String(product.description)} className="adm-product-description" />
+                ) : (
+                  <Typography.Paragraph className="adm-product-description">No description provided.</Typography.Paragraph>
+                )}
               </div>
 
               {(artist || artistId) && (

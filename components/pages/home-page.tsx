@@ -9,6 +9,37 @@ import { getCollections, getProducts } from "@/services/api";
 import { ProductCard } from "./catalog-pages";
 import { toCollection, toProduct } from "./shared";
 import type { Collection, Product } from "./shared";
+
+const HOME_COLLECTIONS_SESSION_KEY = "niyo-home-collection-slugs-v1";
+
+function getHomeCollections(collections: Collection[]) {
+  const ordered = [...collections].sort((left, right) => left.slug.localeCompare(right.slug));
+  let selectedSlugs: string[] = [];
+
+  try {
+    const stored = window.sessionStorage.getItem(HOME_COLLECTIONS_SESSION_KEY);
+    const parsed: unknown = stored ? JSON.parse(stored) : null;
+    if (Array.isArray(parsed)) selectedSlugs = parsed.filter((slug): slug is string => typeof slug === "string");
+  } catch {
+    // Storage may be unavailable; deterministic ordering below still keeps the selection stable.
+  }
+
+  const selected = selectedSlugs
+    .map((slug) => ordered.find((collection) => collection.slug === slug))
+    .filter((collection): collection is Collection => Boolean(collection));
+  for (const collection of ordered) {
+    if (selected.length >= 3) break;
+    if (!selected.some((item) => item.slug === collection.slug)) selected.push(collection);
+  }
+
+  try {
+    window.sessionStorage.setItem(HOME_COLLECTIONS_SESSION_KEY, JSON.stringify(selected.map((collection) => collection.slug)));
+  } catch {
+    // The current page still uses the same deterministic selection without storage.
+  }
+
+  return selected;
+}
 import missionImage from "../../images/african.jpg";
 import galleryHero from "../../images/hero.jpg";
 import cafeHero from "../../images/overview.jpg";
@@ -32,7 +63,7 @@ export function HomePage({
         if (!active) return;
         setData({
           products: productResult.data.map(toProduct),
-          collections: collectionResult.data.map(toCollection),
+          collections: getHomeCollections(collectionResult.data.map(toCollection)),
         });
       })
       .catch((reason: unknown) => {

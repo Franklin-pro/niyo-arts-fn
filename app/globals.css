@@ -2396,6 +2396,17 @@ em { font-style: italic; }
 .adm-feature-form-wide { grid-column: 1 / -1; }
 .adm-feature-form-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; padding-top: .5rem; }
 .adm-feature-form-actions button:disabled { opacity: .6; cursor: wait; }
+.product-description-toolbar { display: flex; flex-wrap: wrap; gap: .35rem; padding: .5rem; border: 1px solid var(--line-2); border-bottom: 0; border-radius: var(--r-sm) var(--r-sm) 0 0; background: var(--white); }
+.product-description-toolbar button { min-width: 2rem; padding: .35rem .55rem; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--ink); cursor: pointer; font: inherit; }
+.product-description-toolbar button:hover, .product-description-toolbar button.is-active { border-color: var(--line-2); background: var(--bg); }
+.product-description-toolbar button:disabled { cursor: not-allowed; opacity: .55; }
+.product-description-editor .tiptap { min-height: 10rem; padding: .75rem .85rem; border: 1px solid var(--line-2); border-radius: 0 0 var(--r-sm) var(--r-sm); background: var(--white); color: var(--ink); font: inherit; font-weight: 400; outline: none; }
+.product-description-editor .tiptap:focus { border-color: var(--accent); }
+.product-description-editor .tiptap p { margin: 0 0 .65rem; }
+.product-description-editor .tiptap p:last-child { margin-bottom: 0; }
+.rich-description p { margin: 0 0 .75rem; }
+.rich-description p:last-child { margin-bottom: 0; }
+.rich-description ul, .rich-description ol { margin: .25rem 0 .75rem; padding-left: 1.5rem; }
 .adm-order-detail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
 .adm-order-detail > section > h2 { margin-bottom: .8rem; font-family: var(--serif); font-size: 1.3rem; }
 .adm-order-summary { display: grid; gap: .75rem 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }

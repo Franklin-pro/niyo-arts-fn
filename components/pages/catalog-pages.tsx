@@ -13,6 +13,7 @@ import type { ProductQuery } from "@/services/api";
 import type { Product } from "./shared";
 import { formatPrice, toArtist, toCollection, toProduct, useResource } from "./shared";
 import { ShoppingBag } from "lucide-react";
+import { ProductDescription } from "@/components/product-description";
 
 const AVATAR_FALLBACK = "https://static.vecteezy.com/system/resources/previews/067/213/562/non_2x/simple-male-avatar-icon-flat-design-profile-picture-free-vector.jpg";
 
@@ -266,7 +267,11 @@ export function ProductPage({ slug, onAdd, adding }: { slug: string; onAdd: (p: 
           
           <div className="product-section">
             <h2>About this work</h2>
-            <p className="product-description">{p.description || "No description provided."}</p>
+            {p.description ? (
+              <ProductDescription description={p.description} className="product-description" />
+            ) : (
+              <p className="product-description">No description provided.</p>
+            )}
           </div>
               <dl className="product-facts">
             <div><dt className="font">Medium</dt><dd>{p.type}</dd></div>
@@ -390,7 +395,7 @@ export function Artists({ slug }: { slug?: string }) {
                 {artist.medium && <span>{artist.medium}</span>}
                 {artist.location && <span>{artist.location}</span>}
               </div>
-              <p className="artist-profile-bio">{artist.bio || "No artist biography provided."}</p>
+              {artist.bio ? <ProductDescription description={artist.bio} className="artist-profile-bio" /> : <p className="artist-profile-bio">No artist biography provided.</p>}
               <div className="artist-profile-stats">
                 <div>
                   <span>Artworks</span>
@@ -473,7 +478,7 @@ export function Artists({ slug }: { slug?: string }) {
                   </div>
                   <span className="artist-location">{a.location}</span>
                 </div>
-                <p className="artist-bio w-96 truncate">{a.bio}</p>
+                <ProductDescription description={a.bio} className="artist-bio w-96 truncate" />
                 <p className="artist-stats">
                   {a.workCount ?? works.length} {((a.workCount ?? works.length) === 1) ? "work" : "works"}
                   {a.startingPrice !== null && a.startingPrice !== undefined ? ` · from $${a.startingPrice.toLocaleString()}` : ""}
