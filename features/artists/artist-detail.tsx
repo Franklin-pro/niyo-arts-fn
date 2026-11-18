@@ -8,6 +8,7 @@ import { AdminFeedback, AdminPageHeader, useAdminResource } from "@/features/adm
 import { formatAdminDate, formatAdminPrice, toAdminRows } from "@/lib/admin-utils";
 import type { AdminRecord } from "@/lib/admin-utils";
 import { adminApi } from "@/services/api";
+import { ProductDescription } from "@/components/product-description";
 
 function text(value: unknown, fallback = "—") {
   return value === null || value === undefined || value === "" ? fallback : String(value);
@@ -118,9 +119,9 @@ export function ArtistDetail({ slug }: { slug: string }) {
                 {artist.medium !== null && artist.medium !== undefined && artist.medium !== "" && <Tag>{String(artist.medium)}</Tag>}
                 {artist.location !== null && artist.location !== undefined && artist.location !== "" && <Tag icon={<EnvironmentOutlined />}>{String(artist.location)}</Tag>}
               </Space>
-              <Typography.Paragraph className="adm-artist-bio">
-                {text(artist.bio, "No artist biography provided.")}
-              </Typography.Paragraph>
+              {artist.bio
+                ? <ProductDescription description={String(artist.bio)} className="adm-artist-bio" />
+                : <Typography.Paragraph className="adm-artist-bio">No artist biography provided.</Typography.Paragraph>}
               <Typography.Text type="secondary">profile created {artist.createdAt ? formatAdminDate(artist.createdAt) : "—"}</Typography.Text>
               <div className="adm-artist-stats">
                 <div><Typography.Text type="secondary">Artworks</Typography.Text><Typography.Title level={4}>{workCount}</Typography.Title></div>
