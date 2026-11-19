@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -87,7 +87,7 @@ export function Listing({ mode = "shop", onAdd, adding }: { mode?: string; onAdd
   const [category, setCategory] = useState("All");
   const [sort, setSort] = useState("Featured");
   const [page, setPage] = useState(1);
-  const pageSize = 8;
+  const pageSize = 6;
   const [products, setProducts] = useState<Product[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -331,7 +331,7 @@ export function Collections({ slug }: { slug?: string }) {
               </Link>
               <div className="collection-row-body">
                 <p className="section-kicker">
-                  {c.products.length} {c.products.length === 1 ? "work" : "works"}
+                  {c.products.length} {c.products.length === 1 ? "art" : "arts"}
                 </p>
                 <h2>{c.title}</h2>
                 <p className="collection-line">{c.line}</p>
@@ -354,6 +354,7 @@ export function Collections({ slug }: { slug?: string }) {
   );
 }
 export function Artists({ slug }: { slug?: string }) {
+  const [page, setPage] = useState(1);
   const { data, error, loading } = useResource(
     async () => {
       if (slug) return [toArtist((await getArtist(slug)).data)];
@@ -441,7 +442,7 @@ export function Artists({ slug }: { slug?: string }) {
         {loading && <p role="status">Loading artists…</p>}
         {error && <p className="field-error" role="alert">{error}</p>}
         <div className="art-grid">
-          {data?.map((a) => {
+          {data?.slice((page - 1) * 6, page * 6).map((a) => {
             const works = a.products;
             const latest = works[works.length - 1];
             return (
@@ -479,16 +480,19 @@ export function Artists({ slug }: { slug?: string }) {
                 </div>
                 <div className="pc-footer">
                   <strong className="pc-price">
-                    {a.workCount ?? works.length} {((a.workCount ?? works.length) === 1) ? "work" : "works"}
+                    {a.workCount ?? works.length} {((a.workCount ?? works.length) === 1) ? "art" : "arts"}
                   </strong>
-                  {a.startingPrice !== null && a.startingPrice !== undefined && (
-                    <span className="pc-from">from ${a.startingPrice.toLocaleString()}</span>
-                  )}
                 </div>
               </Link>
             );
           })}
         </div>
+        {data?.length ? (
+          <div className="art-pagination" aria-label="Artist pages">
+            <p>Showing {(page - 1) * 6 + 1}–{Math.min(page * 6, data.length)} of {data.length} artists</p>
+            <Pagination current={page} total={data.length} pageSize={6} showSizeChanger={false} onChange={setPage} />
+          </div>
+        ) : null}
       </section>
     </>
   );
