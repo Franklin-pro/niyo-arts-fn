@@ -180,10 +180,10 @@ export function HomePage({
           sizes="(min-width: 960px) 58vw, 100vw"
           style={{ objectFit: "cover" }}
         />
-        <div className="image-caption">
-          <span>{heroArtwork.artist}</span>
-          <span>Kigali, Rwanda</span>
-        </div>
+  <div className="image-caption">
+  <span>{heroArtwork?.artist ?? "Niyo Arts Center"}</span>
+  <span>Kigali, Rwanda</span>
+</div>
       </div>
     </section>
   </div>
