@@ -42,6 +42,7 @@ const CafePage = dynamic(() => import("./pages/cafe").then((module) => module.Ca
 
 function Header({ cart, open, onMenu, onCloseMenu, user, authLoading }: { cart: number; open: boolean; onMenu: () => void; onCloseMenu: () => void; user: ReturnType<typeof useAuth>["user"]; authLoading: boolean }) {
   const pathname = usePathname();
+  const cartActive = pathname === "/cart" || pathname.startsWith("/cart/");
   const navItems = nav.map(([label, href]) => {
     const base = href.split("?")[0];
     const active = base === "/" ? pathname === "/" : pathname === base || pathname.startsWith(`${base}/`);
@@ -70,7 +71,14 @@ function Header({ cart, open, onMenu, onCloseMenu, user, authLoading }: { cart: 
         ) : null}
         {/* <LinkButton href="/account/wishlist" type="text" aria-label="Wishlist" icon={<HeartOutlined />} /> */}
         <Badge count={cart} size="small" offset={[-3, 5]}>
-          <LinkButton href="/cart" type="text" aria-label={`Cart, ${cart} items`} icon={<ShoppingOutlined />} />
+          <LinkButton
+            href="/cart"
+            type="text"
+            className={cartActive ? "header-icon-active" : undefined}
+            aria-current={cartActive ? "page" : undefined}
+            aria-label={`Cart, ${cart} items`}
+            icon={<ShoppingOutlined />}
+          />
         </Badge>
         <Button
           className="menu-toggle"

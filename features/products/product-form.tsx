@@ -292,9 +292,8 @@ export function ProductForm({ slug }: { slug?: string }) {
         </Form.Item>
         <Form.Item
           name="description"
-          label="Description"
+          label="Description (optional)"
           className="adm-feature-form-wide"
-          rules={[{ required: true, message: "Enter a description for the artwork." }]}
         >
           <ProductDescriptionEditor />
         </Form.Item>
@@ -336,7 +335,7 @@ export function ProductForm({ slug }: { slug?: string }) {
           <Form.Item name="imageUrl" label="Portrait image (optional)" rules={[{ type: "url", message: "The uploaded image URL is invalid." }]}>
             <CloudinaryImageUpload disabled={artistBusy} onUploadingChange={setArtistUploading} />
           </Form.Item>
-          <Form.Item name="bio" label="Bio" rules={[{ required: true }]}><Input.TextArea rows={4} placeholder="Enter artist bio ..." /></Form.Item>
+          <Form.Item name="bio" label="Bio (optional)"><Input.TextArea rows={4} placeholder="Enter artist bio ..." /></Form.Item>
         </Form>
       </Modal>
     </>

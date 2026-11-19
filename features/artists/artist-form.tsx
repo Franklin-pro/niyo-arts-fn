@@ -63,7 +63,7 @@ export function ArtistForm({ slug }: { slug?: string }) {
       <Form.Item name="imageUrl" label="Portrait image (optional)" className="adm-feature-form-wide" rules={[{ type: "url", message: "The uploaded image URL is invalid." }]}>
         <CloudinaryImageUpload disabled={busy} onUploadingChange={setUploading} />
       </Form.Item>
-      <Form.Item name="bio" label="Bio" className="adm-feature-form-wide" rules={[{ required: true }]}>
+      <Form.Item name="bio" label="Bio (optional)" className="adm-feature-form-wide">
         <ProductDescriptionEditor/>
       </Form.Item>
       <Form.Item className="adm-feature-form-actions"><Button type="primary" htmlType="submit" loading={busy} disabled={uploading}>Save artist</Button></Form.Item>

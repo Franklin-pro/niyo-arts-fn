@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import Image from "next/image";
@@ -53,6 +53,10 @@ export function HomePage({
   adding: boolean;
 }) {
   const [data, setData] = useState<{ products: Product[]; collections: Collection[] } | null>(null);
+  const [heroArtworks, setHeroArtworks] = useState<Product[]>([]);
+  const [heroArtworkIndex, setHeroArtworkIndex] = useState(0);
+  const [heroArtworkPage, setHeroArtworkPage] = useState(1);
+  const [heroArtworkPages, setHeroArtworkPages] = useState(1);
   const [error, setError] = useState("");
   const items = data?.collections?.slice(0, 3) ?? [];
   const [loading, setLoading] = useState(true);
@@ -96,11 +100,14 @@ export function HomePage({
         if (url) setCafeImage(url);
       })
       .catch(() => { /* static fallback image stays */ });
-    Promise.all([getProducts({ limit: 3 }), getCollections()])
+    Promise.all([getProducts({ limit: 4 }), getCollections()])
       .then(([productResult, collectionResult]) => {
         if (!active) return;
+        const products = productResult.data.map(toProduct);
+        setHeroArtworks(products.filter((product) => product.image));
+        setHeroArtworkPages(productResult.pagination.pages);
         setData({
-          products: productResult.data.map(toProduct),
+          products,
           collections: getHomeCollections(collectionResult.data.map(toCollection)),
         });
       })
@@ -113,53 +120,70 @@ export function HomePage({
     return () => { active = false; };
   }, []);
 
-  const latest = data?.products.find((product) => product.image);
+  const heroArtwork = heroArtworks[heroArtworkIndex];
 
+  const advanceHeroArtwork = async () => {
+    if (!heroArtworks.length) return;
+    const nextIndex = heroArtworkIndex + 1;
+    if (nextIndex < heroArtworks.length) {
+      setHeroArtworkIndex(nextIndex);
+      return;
+    }
+
+    const nextPage = heroArtworkPage + 1;
+    if (nextPage > heroArtworkPages) {
+      setHeroArtworkIndex(0);
+      return;
+    }
+
+    try {
+      const result = await getProducts({ page: nextPage, limit: 4 });
+      const nextArtworks = result.data.map(toProduct).filter((product) => product.image);
+      setHeroArtworkPage(nextPage);
+      if (nextArtworks.length) {
+        setHeroArtworks((current) => [...current, ...nextArtworks]);
+        setHeroArtworkIndex(nextIndex);
+      } else {
+        setHeroArtworkIndex(0);
+      }
+    } catch {
+      setHeroArtworkIndex(0);
+    }
+  };
   return (
     <>
-     <Carousel className="hero-carousel" autoplay={{ dotDuration: true }} autoplaySpeed={2500}>
-  <div>
+     <Carousel className="hero-carousel" effect="fade" autoplay={{ dotDuration: true }} autoplaySpeed={5000} beforeChange={(current, next) => { if (current === 1 && next === 0) void advanceHeroArtwork(); }}>
+<div>
     <section className="hero-section">
       <div className="hero-copy">
-        {latest ? (
-          <>
-            <p className="eyebrow">Latest artwork · Niyo Arts Center</p>
-            <h1>{latest.title}</h1>
-            <p className="hero-description">
-              By {latest.artist}{latest.size ? ` · ${latest.size}` : ""}
-            </p>
-            <Link className="circle-link" href={`/gallery/${latest.slug}`} aria-label={`View ${latest.title}`}>
-              View artwork <ArrowRightOutlined />
-            </Link>
-          </>
-        ) : (
-          <>
-            <p className="eyebrow">Niyo Arts Center · Kigali, Rwanda</p>
-            <h1>Discover the gallery.</h1>
-            <p className="hero-description">
-              Explore the work of 17 artists in residence from the Great Lakes region.
-            </p>
-            <Link className="circle-link" href="/gallery" aria-label="Visit the gallery">
-              Visit gallery <ArrowRightOutlined />
-            </Link>
-          </>
-        )}
+        <>
+          {/* <p className="eyebrow">Niyo Arts Center · Kigali, Rwanda</p> */}
+          <h1>Discover the gallery.</h1>
+          <p className="hero-description">
+            Explore the work of artists from the Great Lakes region.
+          </p>
+          <Link className="circle-link" href="/gallery" aria-label="Visit the gallery">
+            Visit gallery <ArrowRightOutlined />
+          </Link>
+        </>
       </div>
 
       <div className="hero-image-wrap">
         <Image
-          src={latest ? latest.image : galleryHero}
-          alt={latest ? `${latest.title} by ${latest.artist}` : "Artists and community at Niyo Arts Center"}
+          key={heroArtwork?.slug ?? "gallery-fallback-image"}
+          className="hero-artwork-image"
+          src={heroArtwork?.image || galleryHero}
+          alt="Artists and artwork at Niyo Arts Center in Kigali"
           fill
           priority
-          unoptimized={Boolean(latest)}
+          unoptimized={Boolean(heroArtwork)}
           sizes="(min-width: 960px) 58vw, 100vw"
           style={{ objectFit: "cover" }}
         />
-        <div className="image-caption">
-          <span>{latest ? latest.artist : "Niyo Arts Center"}</span>
-          <span>{latest ? "Latest artwork" : "Kigali, Rwanda"}</span>
-        </div>
+  <div className="image-caption">
+  <span>{heroArtwork?.artist ?? "Niyo Arts Center"}</span>
+  <span>Kigali, Rwanda</span>
+</div>
       </div>
     </section>
   </div>
@@ -167,7 +191,7 @@ export function HomePage({
   <div>
     <section className="hero-section">
       <div className="hero-copy">
-        <p className="eyebrow">Niyo Art Cafe · Kigali, Rwanda</p>
+        {/* <p className="eyebrow">Niyo Art Cafe · Kigali, Rwanda</p> */}
         <h1>Make room for creativity.</h1>
         <p className="hero-description">
           Enjoy coffee from Rwanda at Niyo Art Cafe. Forty percent of café profits support Niyo Foundation.
@@ -202,7 +226,6 @@ export function HomePage({
               <h2>{artists[artistIndex].name}</h2>
               <p className="intro-text intro-bio">
                 {artists[artistIndex].bio || "Artist at Niyo Arts Center, Kigali."}
-                
               </p>
             </div>
           ) : (
@@ -319,7 +342,7 @@ export function HomePage({
         {loading && <div role="status"><Spin size="small" /> Loading selected artwork…</div>}
         {error && <Alert showIcon type="error" title={error} />}
         <div className="art-grid">
-          {data?.products.map((product) => (
+          {data?.products.slice(0, 4).map((product) => (
             <ProductCard key={product.slug} p={product} onAdd={onAdd} adding={adding} />
           ))}
         </div>
