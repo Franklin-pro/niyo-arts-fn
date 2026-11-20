@@ -108,7 +108,7 @@ export function CafePage() {
               ) : null;
             })
           ) : (
-            <p>No cafe photos are available yet.</p>
+            <p>No café photos are available yet.</p>
           )}
         </section>
       </div>

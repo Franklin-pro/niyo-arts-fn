@@ -2,115 +2,90 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Alert, Image, Spin } from "antd";
+import { Alert, Button, Empty, Image, Spin } from "antd";
 import "../../app/FoundationPage.css";
-import hero from "../../images/drummers.jpeg";
-import drummers from "../../images/drummers.jpeg";
-import g1 from "../../images/gallery-1.jpeg";
-import g2 from "../../images/gallery-2.jpeg";
-import g3 from "../../images/gallery-3.jpeg";
-import g4 from "../../images/gallery-4.jpeg";
-import { getEvents } from "@/services/api";
-import type { ApiEvent } from "@/services/api";
-
-const gallery = [g1, g2, g3, g4];
+import { getEvents, getFoundationPage } from "@/services/api";
+import type { ApiEvent, FoundationPageContent } from "@/services/api";
 
 export function FoundationPage() {
   const [events, setEvents] = useState<ApiEvent[]>([]);
   const [eventsLoading, setEventsLoading] = useState(true);
   const [eventsError, setEventsError] = useState("");
+  const [page, setPage] = useState<FoundationPageContent | null>(null);
+  const [pageLoading, setPageLoading] = useState(true);
+  const [pageError, setPageError] = useState("");
 
   useEffect(() => {
     let active = true;
     getEvents()
-      .then(({ data }) => {
-        if (active) setEvents(data);
-      })
-      .catch((reason: unknown) => {
-        if (active) setEventsError(reason instanceof Error ? reason.message : "Unable to load events.");
-      })
-      .finally(() => {
-        if (active) setEventsLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
+      .then((response) => { if (active) setEvents(response?.data ?? []); })
+      .catch((reason: unknown) => { if (active) setEventsError(reason instanceof Error ? reason.message : "Unable to load events."); })
+      .finally(() => { if (active) setEventsLoading(false); });
+    return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    getFoundationPage()
+      .then((response) => { if (active) setPage(response?.data ?? null); })
+      .catch((reason: unknown) => { if (active) setPageError(reason instanceof Error ? reason.message : "Unable to load the foundation page."); })
+      .finally(() => { if (active) setPageLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  if (pageLoading) return <div className="foundation-container foundation-state" role="status"><Spin /> Loading foundation page…</div>;
+  if (pageError) return <div className="foundation-container foundation-state"><Alert type="error" showIcon title={pageError} /></div>;
+  if (!page) return <div className="foundation-container foundation-state"><Empty description="Foundation page content is not available yet." /></div>;
+
+  const gallery = [...(page.gallery_images ?? [])].sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0));
+  const paragraphs = Array.isArray(page.intro_text) ? page.intro_text : (page.intro_text ?? page.body ?? "").split(/\n\s*\n/).filter(Boolean);
+  const heroImage = page.hero_image_url || page.intro_image_url;
 
   return (
     <div className="foundation-page">
       <div className="foundation-container">
-        <section
-          className="foundation-hero"
-          style={{
-            backgroundImage: `linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.35)), url(${hero.src})`,
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-          }}
-        >
-          <h1>Niyo Foundation</h1>
+        <section className="foundation-hero" style={{
+          backgroundImage: heroImage ? `linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.35)), url("${heroImage.replaceAll('"', '\\"')}")` : undefined,
+          backgroundSize: "cover", backgroundPosition: "center",
+        }}>
+          <h1>{page.hero_title || page.title}</h1>
         </section>
 
         <section className="foundation-intro">
           <div>
-            <h2>What would Niyo Gallery be without its Foundation?</h2>
-            <p>
-              First and foremost, Niyo takes its roots from the Foundation. Created in 2012,
-              Niyo Foundation has been established to assist and support through art children
-              in the streets, single mothers, genocide survivors and more generally,
-              individuals stroke by poverty.
-            </p>
-            <p>
-              The Foundation offers the possibility to learn how to dance, to drum, to sew, to
-              produce handcraft products and above all, to create value with hands. Benefitting
-              from their art, vulnerable people are able to strengthen their resilience, to
-              build their future but also to support other’s lives, by contributing to the
-              Foundation for 40% of their earnings.
-            </p>
-            {/* Donation widget placeholder (was the literal shortcode in the design) */}
-            <p>[wdgk_donation]</p>
+            {page.intro_title && <h2>{page.intro_title}</h2>}
+            {paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+            {page.donate_url && <Button href={page.donate_url} target="_blank" rel="noreferrer">Donate Foundation</Button>}
           </div>
-          <Image src={drummers.src} alt="Drummers performing at Niyo Foundation" />
+          {page.intro_image_url && <Image src={page.intro_image_url} alt={page.title || "Niyo Foundation"} />}
         </section>
 
-        <section className="foundation-gallery">
-          {gallery.map((src, i) => (
-            <Image key={i} src={src.src} alt={`Niyo Foundation gallery ${i + 1}`} />
-          ))}
-        </section>
-        {/* ===== EVENTS SECTION ===== */}
+        {gallery.length > 0 && <section className="foundation-gallery">
+          {gallery.map((image, index) => <Image key={image.id || index} src={image.image_url || image.url || ""}
+            alt={image.alt_text || image.alt || image.caption || `Foundation gallery ${index + 1}`} />)}
+        </section>}
+
         <section className="foundation-events">
-          <h2 className="foundation-events-title">Upcoming Events</h2>
-          <p className="foundation-events-subtitle">
-            Join us at our upcoming events — every ticket supports the Foundation’s mission.
-          </p>
-
+          <h2 className="foundation-events-title">Niyo Art Events</h2>
+          <p className="foundation-events-subtitle">Join us at our events.</p>
           <div className="foundation-events-grid">
-            {eventsLoading ? (
-              <div role="status"><Spin /> <span>Loading events…</span></div>
-            ) : eventsError ? (
-              <Alert type="error" showIcon title={eventsError} />
-            ) : events.length ? events.map((event, index) => (
-              <article key={event.id} className="foundation-event-card">
-                <div className="foundation-event-image">
-                  <img src={event.imageUrl || gallery[index % gallery.length].src} alt={event.title} />
-                  {event.date && <span className="foundation-event-date">{event.date}</span>}
-                </div>
-                <div className="foundation-event-body">
-                  <h3>{event.title}</h3>
-                  {event.location && <p className="foundation-event-location">📍 {event.location}</p>}
-                  {event.description && <p className="foundation-event-desc">{event.description}</p>}
-                  <Link className="foundation-event-btn" href={`/events/${encodeURIComponent(event.id)}`}>
-                    View Details
-                  </Link>
-                </div>
-              </article>
-            )) : <p>No upcoming events are available right now.</p>}
+            {eventsLoading ? <div role="status"><Spin /> <span>Loading events…</span></div>
+              : eventsError ? <Alert type="error" showIcon title={eventsError} />
+              : events.length ? events.map((event) => (
+                <article key={event.id} className="foundation-event-card">
+                  {event.imageUrl && <div className="foundation-event-image"><img src={event.imageUrl} alt={event.title} />
+                    {event.date && <span className="foundation-event-date">{event.date}</span>}</div>}
+                  <div className="foundation-event-body">
+                    <h3>{event.title}</h3>
+                    {event.location && <p className="foundation-event-location">{event.location}</p>}
+                    {event.description && <p className="foundation-event-desc">{event.description}</p>}
+                    <Link className="foundation-event-btn" href={`/events/${encodeURIComponent(event.id)}`}>View Details</Link>
+                  </div>
+                </article>
+              )) : <p>No events are available right now.</p>}
           </div>
         </section>
       </div>
-
       <div className="foundation-footer-space" />
     </div>
   );
