@@ -84,7 +84,7 @@ export function CafePage() {
             <div style={{ display: "flex", gap: 24, flexWrap: "wrap", justifyContent: "center" }}>
               {menuLinks.map(({ type, label, href, cover }) => (
                 <a key={type} className="cafe-menu-card" href={href} target="_blank" rel="noopener noreferrer">
-                  <img src={cover} alt={`View the Niyo Art Cafe ${label.toLowerCase()} PDF`} />
+                  <Image src={cover} alt={`View the Niyo Art Cafe ${label.toLowerCase()} PDF`} />
                 </a>
               ))}
             </div>
