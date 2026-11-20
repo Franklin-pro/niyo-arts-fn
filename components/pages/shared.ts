@@ -1,8 +1,14 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
 import { getProductGallery } from "@/services/api";
-import type { ApiArtist, ApiCollection, ApiProduct, ProductImages } from "@/services/api";
+import type {
+  ApiArtist,
+  ApiCollection,
+  ApiProduct,
+  ProductImages,
+} from "@/services/api";
 import type { CartProduct } from "@/components/site-provider";
 
 export type Product = {
@@ -44,23 +50,28 @@ export type Artist = {
   startingPrice?: number | null;
 };
 
-// Local placeholder used when an artist has no portrait. It replaces a hot-linked
-// third-party image that was unreliable and not ours to serve.
 const ARTIST_PLACEHOLDER_IMAGE = "/placeholder-user.jpg";
 
+/**
+ * Convert API product to frontend Product.
+ */
 export function toProduct(product: ApiProduct): Product {
   const artist = product.artist;
+
   return {
     slug: product.slug,
     title: product.title,
     artist: artist?.name || "Unknown artist",
     artistSlug: artist?.slug || "",
-    artistImage: artist?.imageUrl || ARTIST_PLACEHOLDER_IMAGE,
+    artistImage:
+      artist?.imageUrl || ARTIST_PLACEHOLDER_IMAGE,
     type: product.medium || product.type || "",
     category: product.category ?? "",
     price: product.price,
     currency: product.currency,
-    image: product.images?.front || product.imageUrl,
+    image:
+      product.images?.front ||
+      product.imageUrl,
     images: product.images,
     gallery: getProductGallery(product),
     sold: product.availability === "sold",
@@ -69,11 +80,24 @@ export function toProduct(product: ApiProduct): Product {
   };
 }
 
-export function formatPrice(price: number, currency = "USD") {
-  return currency === "USD" ? `$${price.toLocaleString()}` : `${currency} ${price.toLocaleString()}`;
+/**
+ * Format price.
+ */
+export function formatPrice(
+  price: number,
+  currency = "USD"
+): string {
+  return currency === "USD"
+    ? `$${price.toLocaleString()}`
+    : `${currency} ${price.toLocaleString()}`;
 }
 
-export function toCollection(collection: ApiCollection): Collection {
+/**
+ * Convert API collection to frontend Collection.
+ */
+export function toCollection(
+  collection: ApiCollection
+): Collection {
   return {
     slug: collection.slug,
     title: collection.title,
@@ -84,58 +108,86 @@ export function toCollection(collection: ApiCollection): Collection {
   };
 }
 
-export function toArtist(artist: ApiArtist): Artist {
+/**
+ * Convert API artist to frontend Artist.
+ */
+export function toArtist(
+  artist: ApiArtist
+): Artist {
   return {
     slug: artist.slug,
     name: artist.name,
     location: artist.location,
     medium: artist.medium,
     bio: artist.bio || "",
-    image: artist.imageUrl || ARTIST_PLACEHOLDER_IMAGE,
+    image:
+      artist.imageUrl ||
+      ARTIST_PLACEHOLDER_IMAGE,
     products: artist.products.map(toProduct),
     workCount: artist.workCount,
     startingPrice: artist.startingPrice,
   };
 }
 
-export function useResource<T>(load: () => Promise<T>, dependencies: React.DependencyList) {
+/**
+ * Generic resource hook.
+ *
+ * The `load` function should be memoized with
+ * `useCallback` in the component that uses this hook.
+ */
+export function useResource<T>(
+  load: () => Promise<T>
+) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
-  const [previousDependencies, setPreviousDependencies] = useState(dependencies);
-
-  // Clear the previous result during render when the inputs change, so data from
-  // another record or account is never shown.
-  if (
-    previousDependencies.length !== dependencies.length ||
-    previousDependencies.some((value, index) => !Object.is(value, dependencies[index]))
-  ) {
-    setPreviousDependencies(dependencies);
-    setData(null);
-    setLoading(true);
-    setError("");
-  }
 
   useEffect(() => {
-    let current = true;
+    let cancelled = false;
+
     load()
       .then((result) => {
-        if (current) setData(result);
+        if (cancelled) {
+          return;
+        }
+
+        setData(result);
+        setError("");
       })
       .catch((reason: unknown) => {
-        if (current) setError(reason instanceof Error ? reason.message : "Unable to load data.");
+        if (cancelled) {
+          return;
+        }
+
+        setError(
+          reason instanceof Error
+            ? reason.message
+            : "Unable to load data."
+        );
       })
       .finally(() => {
-        if (current) setLoading(false);
-      });
-    return () => {
-      current = false;
-    };
-  }, dependencies);
+        if (cancelled) {
+          return;
+        }
 
-  return { data, error, loading };
+        setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [load]);
+
+  return {
+    data,
+    error,
+    loading,
+  };
 }
 
+/**
+ * Main navigation.
+ */
 export const nav = [
   ["Home", "/"],
   ["Artists", "/artists"],
@@ -144,12 +196,33 @@ export const nav = [
   ["Niyo Foundation", "/foundation"],
 ];
 
-export function groupCartItems(items: CartProduct[]) {
-  const groups = new Map<string, { product: CartProduct; quantity: number }>();
+/**
+ * Group cart products by slug
+ * and calculate quantity.
+ */
+export function groupCartItems(
+  items: CartProduct[]
+) {
+  const groups = new Map<
+    string,
+    {
+      product: CartProduct;
+      quantity: number;
+    }
+  >();
+
   items.forEach((product) => {
-    const g = groups.get(product.slug);
-    if (g) g.quantity += 1;
-    else groups.set(product.slug, { product, quantity: 1 });
+    const existing = groups.get(product.slug);
+
+    if (existing) {
+      existing.quantity += 1;
+    } else {
+      groups.set(product.slug, {
+        product,
+        quantity: 1,
+      });
+    }
   });
+
   return Array.from(groups.values());
 }

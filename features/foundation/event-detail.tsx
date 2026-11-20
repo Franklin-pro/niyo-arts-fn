@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { Alert, Image, Skeleton } from "antd";
 import "../../app/FoundationPage.css";
@@ -31,10 +31,8 @@ function parseDate(raw?: string | null) {
 
 export function EventDetail({ id }: { id: string }) {
   const [copied, setCopied] = useState(false);
-  const { data: event, error, loading } = useResource<EventWithGallery | null>(
-    () => getEvent(id).then(({ data }) => data),
-    [id],
-  );
+  const loadEvent = useCallback(() => getEvent(id).then(({ data }) => data), [id]);
+  const { data: event, error, loading } = useResource<EventWithGallery | null>(loadEvent);
 
   const share = async () => {
     const url = window.location.href;

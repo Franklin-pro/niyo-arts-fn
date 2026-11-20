@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Alert, App, Button, Empty, Input, Pagination, Spin } from "antd";
 import {
   ArrowLeftOutlined, ArrowUpOutlined, ControlOutlined, DownOutlined, HeartOutlined,
@@ -186,10 +186,8 @@ export function ProductPage({ slug, onAdd, adding }: { slug: string; onAdd: (p: 
   const { message } = App.useApp();
   const [addPending, setAddPending] = useState(false);
   const [selectedImageView, setSelectedImageView] = useState("image-0");
-  const { data: p, error, loading } = useResource(
-    () => getProduct(slug).then((result) => toProduct(result.data)),
-    [slug],
-  );
+  const loadProduct = useCallback(() => getProduct(slug).then((result) => toProduct(result.data)), [slug]);
+  const { data: p, error, loading } = useResource(loadProduct);
   const isAdding = adding || addPending;
   const handleAdd = async () => {
     if (isAdding || !p) return;
@@ -307,13 +305,11 @@ export function ProductPage({ slug, onAdd, adding }: { slug: string; onAdd: (p: 
   );
 }
 export function Collections({ slug }: { slug?: string }) {
-  const { data, error, loading } = useResource(
-    async () => {
+  const loadCollections = useCallback(async () => {
       if (slug) return [toCollection((await getCollection(slug)).data)];
       return (await getCollections()).data.map(toCollection);
-    },
-    [slug],
-  );
+    }, [slug]);
+  const { data, error, loading } = useResource(loadCollections);
   return (
     <>
       <section className="page-intro">
@@ -355,13 +351,11 @@ export function Collections({ slug }: { slug?: string }) {
 }
 export function Artists({ slug }: { slug?: string }) {
   const [page, setPage] = useState(1);
-  const { data, error, loading } = useResource(
-    async () => {
+  const loadArtists = useCallback(async () => {
       if (slug) return [toArtist((await getArtist(slug)).data)];
       return (await getArtists()).data.map(toArtist);
-    },
-    [slug],
-  );
+    }, [slug]);
+  const { data, error, loading } = useResource(loadArtists);
 
   if (slug) {
     const artist = data?.[0];

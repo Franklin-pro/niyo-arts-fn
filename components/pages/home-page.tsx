@@ -306,7 +306,7 @@ We appreciate your visit!.
           className={`collection-card${index === 0 ? " collection-card--feature" : ""}`}
         >
           <div className="collection-image">
-            <img
+            <Image
               src={collection.image}
               alt={`${collection.title} collection`}
               loading="lazy"

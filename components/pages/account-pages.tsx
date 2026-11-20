@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { InputHTMLAttributes, ReactNode } from "react";
-import { Alert, App, Button, Card, Descriptions, Input, Listy, Space, Tag, Typography } from "antd";
+import { Alert, App, Button, Card, Descriptions, Image, Input, Listy, Space, Tag, Typography } from "antd";
 import { useAuth } from "@/components/site-provider";
 import { ApiRequestError, getOrder, getOrders, requestPasswordReset, resetPassword } from "@/services/api";
 import type { ApiOrder } from "@/services/api";
@@ -251,10 +251,11 @@ export function AccountPage({ mode }: { mode: Mode }) {
   const [showPassword, setShowPassword] = useState(false);
   const [tokenFromUrl, setTokenFromUrl] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const { data: orders, error: ordersError, loading: ordersLoading } = useResource(
+  const loadOrders = useCallback(
     () => (mode === "account" && user ? getOrders().then(({ data }) => data) : Promise.resolve([] as ApiOrder[])),
-    [mode, user?.id],
+    [mode, user],
   );
+  const { data: orders, error: ordersError, loading: ordersLoading } = useResource(loadOrders);
 
   useEffect(() => {
     if (mode !== "reset-password") return;
@@ -565,10 +566,11 @@ function DetailBlock({ icon: Icon, title, children }: { icon: React.ComponentTyp
 
 export function OrderDetail({ reference }: { reference: string }) {
   const { user, authLoading } = useAuth();
-  const { data: order, error, loading } = useResource<Order | null>(
+  const loadOrder = useCallback(
     () => (user ? getOrder(reference).then(({ data }) => data as unknown as Order) : Promise.resolve(null)),
-    [reference, user?.id],
+    [reference, user],
   );
+  const { data: order, error, loading } = useResource<Order | null>(loadOrder);
 
   if (authLoading) {
     return (
@@ -631,7 +633,7 @@ export function OrderDetail({ reference }: { reference: string }) {
               <Listy items={order.items} virtual={false} rowKey="id" itemRender={(item) => (
                 <div className="acct-listy-order-row">
                   {item.imageUrl
-                    ? <img src={item.imageUrl} alt={item.title} className="acct-order-image" />
+                    ? <Image src={item.imageUrl} alt={item.title} className="acct-order-image" />
                     : <InboxOutlined className="text-xl text-zinc-400" />}
                   <div className="acct-listy-order-meta">
                     <Link href={`/gallery/${item.productSlug}`}>{item.title}</Link>

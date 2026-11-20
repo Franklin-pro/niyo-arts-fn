@@ -73,7 +73,7 @@ export function FoundationPage() {
               : eventsError ? <Alert type="error" showIcon title={eventsError} />
               : events.length ? events.map((event) => (
                 <article key={event.id} className="foundation-event-card">
-                  {event.imageUrl && <div className="foundation-event-image"><img src={event.imageUrl} alt={event.title} />
+                  {event.imageUrl && <div className="foundation-event-image"><Image src={event.imageUrl} alt={event.title} />
                     {event.date && <span className="foundation-event-date">{event.date}</span>}</div>}
                   <div className="foundation-event-body">
                     <h3>{event.title}</h3>
