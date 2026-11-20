@@ -61,6 +61,33 @@ export interface ApiEvent {
   imageUrl?: string;
 }
 
+export interface FoundationGalleryImage {
+  id: string;
+  image_url?: string;
+  url?: string;
+  alt_text?: string;
+  alt?: string;
+  caption?: string;
+  display_order?: number;
+}
+
+export interface FoundationPageContent {
+  id?: string;
+  title?: string;
+  hero_title?: string;
+  hero_image_url?: string;
+  intro_title?: string;
+  intro_text?: string | string[];
+  body?: string;
+  intro_image_url?: string;
+  donate_url?: string;
+  gallery_images?: FoundationGalleryImage[];
+}
+
+export type AdminFoundationPageInput = Omit<FoundationPageContent, "id" | "gallery_images"> & {
+  gallery_images?: (Omit<FoundationGalleryImage, "id"> & { id?: string })[];
+};
+
 export interface AdminEventInput {
   title: string;
   date: string;
@@ -413,6 +440,11 @@ export async function getEvents() {
   return request<ApiResponse<ApiEvent[]>>("/events");
 }
 
+export async function getFoundationPage() {
+  const response = await request<ApiResponse<FoundationPageContent | null> | undefined>("/foundation/pageview");
+  return { data: response?.data ?? null };
+}
+
 export async function getEvent(id: string) {
   return request<ApiResponse<ApiEvent>>(`/events/${encodeURIComponent(id)}`);
 }
@@ -650,6 +682,18 @@ export const adminApi = {
     update: (id: string, input: Partial<AdminEventInput>, gallery: File[] = []) =>
       adminEventWrite<ApiResponse<ApiEvent>>(`/events/${encodeURIComponent(id)}`, "PUT", input, gallery),
     remove: (id: string) => adminRequest<void>(`/events/${encodeURIComponent(id)}`, "DELETE"),
+  },
+  foundation: {
+    get: async () => {
+      const response = await adminRequest<ApiResponse<FoundationPageContent | null> | undefined>("/foundation/pageview");
+      return { data: response?.data ?? null };
+    },
+    create: (input: AdminFoundationPageInput) => adminRequest<ApiResponse<FoundationPageContent>>("/foundation/pageview", "POST", input),
+    update: (input: AdminFoundationPageInput) => adminRequest<ApiResponse<FoundationPageContent>>("/foundation/pageview", "PUT", input),
+    remove: () => adminRequest<void>("/foundation/pageview", "DELETE"),
+    updateGalleryImage: (id: string, input: Partial<Omit<FoundationGalleryImage, "id">>) =>
+      adminRequest<ApiResponse<FoundationGalleryImage>>(`/foundation/pageview/gallery/${encodeURIComponent(id)}`, "PUT", input),
+    removeGalleryImage: (id: string) => adminRequest<void>(`/foundation/pageview/gallery/${encodeURIComponent(id)}`, "DELETE"),
   },
 };
 

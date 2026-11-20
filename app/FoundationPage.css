@@ -13,6 +13,7 @@
   margin: 0 auto;
   box-sizing: border-box;
 }
+.foundation-state { padding-block: 56px; text-align: center; }
 
 /* Hero banner */
 .foundation-hero {

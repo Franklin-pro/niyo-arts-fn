@@ -197,7 +197,7 @@ export function HomePage({
           Enjoy coffee from Rwanda at Niyo Art Cafe. Forty percent of café profits support Niyo Foundation.
         </p>
         <Link className="circle-link" href="/cafe" aria-label="Visit Niyo Art Cafe">
-          Visit cafe <ArrowRightOutlined />
+          Visit Café <ArrowRightOutlined />
         </Link>
       </div>
 
