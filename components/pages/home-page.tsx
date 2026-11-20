@@ -160,7 +160,8 @@ export function HomePage({
           {/* <p className="eyebrow">Niyo Arts Center · Kigali, Rwanda</p> */}
           <h1>Discover the gallery.</h1>
           <p className="hero-description">
-            Explore the work of artists from the Great Lakes region.
+           Our beautiful Gallery hosts 17 artists in residence from the Great Lakes region. Enjoy our master art pieces.
+We appreciate your visit!.
           </p>
           <Link className="circle-link" href="/gallery" aria-label="Visit the gallery">
             Visit gallery <ArrowRightOutlined />
