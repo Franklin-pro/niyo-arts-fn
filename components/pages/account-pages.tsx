@@ -209,7 +209,7 @@ function GalleryArt({ title, text }: { title: string; text: string }) {
     <aside className="auth-art relative hidden flex-col justify-between overflow-hidden bg-zinc-900 p-12 lg:flex" aria-hidden="true">
       <Link href="/" className="relative z-10 text-lg font-semibold tracking-tight text-white">Niyo</Link>
 
-      <div className="relative mx-auto my-8 h-[26rem] w-full max-w-md">
+      <div className="relative mx-auto my-8 h-104 w-full max-w-md">
         <div className={`${frame} left-0 top-6 h-56 w-40`}><div className={`${mat} from-amber-200/70 via-orange-300/40 to-zinc-700`} /></div>
         <div className={`${frame} right-2 top-0 h-40 w-52`}><div className={`${mat} from-sky-300/50 via-zinc-600 to-zinc-800`} /></div>
         <div className={`${frame} bottom-0 left-24 h-44 w-44`}><div className={`${mat} from-rose-300/50 via-zinc-600 to-amber-200/40`} /></div>
