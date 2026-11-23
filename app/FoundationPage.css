@@ -21,6 +21,7 @@
   height: 299px;
   background-position: center;
   background-size: cover;
+  border-radius: 0.70rem;
   background-repeat: no-repeat;
 }
 .foundation-hero h1 {
