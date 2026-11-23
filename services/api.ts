@@ -20,6 +20,7 @@ export interface ApiCollection {
   description: string;
   imageUrl: string;
   products: ApiProduct[];
+  isActive?: boolean;
 }
 
 export type CafeMenuType = "food" | "drinks";
@@ -641,6 +642,8 @@ export const adminApi = {
       adminRequest<ApiResponse<ApiCollection>>("/collections", "POST", input),
     update: (slug: string, input: Partial<AdminCollectionInput>) =>
       adminRequest<ApiResponse<ApiCollection>>(`/collections/${encodeURIComponent(slug)}`, "PUT", input),
+    setActive: (slug: string, isActive: boolean) =>
+      adminRequest<ApiResponse<ApiCollection>>(`/collections/${encodeURIComponent(slug)}/status`, "PATCH", { isActive }),
     remove: (slug: string) => adminRequest<void>(`/collections/${encodeURIComponent(slug)}`, "DELETE"),
   },
   orders: {
