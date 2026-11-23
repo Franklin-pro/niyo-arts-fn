@@ -105,7 +105,7 @@ function Header({ cart, open, onMenu, onCloseMenu, user, authLoading }: { cart: 
       </Link>
       <Menu className="main-nav" mode="horizontal" selectable={false} items={navItems} />
       <div className="header-actions">
-        <Link className="header-donate" href="https://flutterwave.com/donate/3q0feecbesln">Donate Foundation</Link>
+        <Link className="header-donate" href="https://flutterwave.com/donate/3q0feecbesln">Donate to Foundation</Link>
         {user ? (
           user.role === "admin" ? (
             <LinkButton href="/admin" type="text" aria-label="Admin dashboard" icon={<UserOutlined />} />
