@@ -430,7 +430,7 @@ export function Artists({ slug }: { slug?: string }) {
       <section className="page-intro">
         <p className="section-kicker">Niyo Arts / Artists</p>
         <h1>Meet the makers.</h1>
-        <p>Painters, photographers and digital artists from across the world, each with a distinct way of seeing.</p>
+        <p>Our beautiful Gallery hosts more than 30 artists in residence from the Great Lakes region. Enjoy our master art pieces. We appreciate your visit!</p>
       </section>
       <section className="artists-page">
         {loading && <p role="status">Loading artists…</p>}

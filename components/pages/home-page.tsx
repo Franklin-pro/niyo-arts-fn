@@ -160,8 +160,7 @@ export function HomePage({
           {/* <p className="eyebrow">Niyo Arts Center · Kigali, Rwanda</p> */}
           <h1>Discover the gallery.</h1>
           <p className="hero-description">
-           Our beautiful Gallery hosts 17 artists in residence from the Great Lakes region. Enjoy our master art pieces.
-We appreciate your visit!.
+           Our beautiful Gallery hosts more than 30+ artists in residence from the Great Lakes region. Enjoy our master art pieces. We appreciate your visit!.
           </p>
           <Link className="circle-link" href="/gallery" aria-label="Visit the gallery">
             Visit gallery <ArrowRightOutlined />
@@ -193,9 +192,9 @@ We appreciate your visit!.
     <section className="hero-section">
       <div className="hero-copy">
         {/* <p className="eyebrow">Niyo Art Cafe · Kigali, Rwanda</p> */}
-        <h1>Make room for creativity.</h1>
+        <h1>Make room for creativity</h1>
         <p className="hero-description">
-          Enjoy coffee from Rwanda at Niyo Art Cafe. Forty percent of café profits support Niyo Foundation.
+           Savor authentic Rwandan coffee at Niyo Art Café where 40% of profits directly support the Niyo Foundation.
         </p>
         <Link className="circle-link" href="/cafe" aria-label="Visit Niyo Art Cafe">
           Visit Café <ArrowRightOutlined />

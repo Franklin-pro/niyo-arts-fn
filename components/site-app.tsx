@@ -9,7 +9,7 @@ import { useState } from "react";
 import { Alert, Badge, Button, Drawer, Menu } from "antd";
 import { LinkButton } from "@/components/ui/link-button";
 import {
-  CloseOutlined, MenuOutlined, SearchOutlined, ShoppingOutlined, UserOutlined,
+  CloseOutlined, MenuOutlined, ShoppingOutlined, UserOutlined,
 } from "@ant-design/icons";
 import { useAuth, useCart } from "@/components/site-provider";
 import { nav } from "./pages/shared";
@@ -39,6 +39,52 @@ const PaymentResult = dynamic(() => import("./pages/payment-result"), { loading:
 const FoundationPage = dynamic(() => import("./pages/foundation").then((module) => module.FoundationPage), { loading: RouteLoading });
 const EventDetail = dynamic(() => import("@/features/foundation/event-detail").then((module) => module.EventDetail), { loading: RouteLoading });
 const CafePage = dynamic(() => import("./pages/cafe").then((module) => module.CafePage), { loading: RouteLoading });
+const svgProps = {
+  viewBox: "0 0 60 24",
+  width: 60,
+  height: 24,
+  role: "img" as const,
+  focusable: false as const,
+};
+const font = "Arial, Helvetica, sans-serif";
+
+function VisaMark() {
+  return (
+    <svg {...svgProps} aria-label="Visa">
+      <text x="30" y="18" textAnchor="middle" fontFamily={font} fontSize="18" fontWeight="800" fontStyle="italic" fill="#1A1F71">
+        VISA
+      </text>
+    </svg>
+  );
+}
+
+function PayPalMark() {
+  return (
+    <svg {...svgProps} aria-label="PayPal">
+      <text x="30" y="17" textAnchor="middle" fontFamily={font} fontSize="13" fontWeight="800" fontStyle="italic">
+        <tspan fill="#253B80">Pay</tspan>
+        <tspan fill="#179BD7">Pal</tspan>
+      </text>
+    </svg>
+  );
+}
+
+
+function MastercardMark() {
+  return (
+    <svg {...svgProps} aria-label="Mastercard">
+      <circle cx="24" cy="12" r="9" fill="#EB001B" />
+      <circle cx="36" cy="12" r="9" fill="#F79E1B" />
+      <path d="M30 4.6a9 9 0 0 1 0 14.8 9 9 0 0 1 0-14.8z" fill="#FF5F00" />
+    </svg>
+  );
+}
+
+const payments = [
+  { name: "Visa", Mark: VisaMark },
+  { name: "PayPal", Mark: PayPalMark },
+  { name: "Mastercard", Mark: MastercardMark },
+];
 
 function Header({ cart, open, onMenu, onCloseMenu, user, authLoading }: { cart: number; open: boolean; onMenu: () => void; onCloseMenu: () => void; user: ReturnType<typeof useAuth>["user"]; authLoading: boolean }) {
   const pathname = usePathname();
@@ -59,7 +105,7 @@ function Header({ cart, open, onMenu, onCloseMenu, user, authLoading }: { cart: 
       </Link>
       <Menu className="main-nav" mode="horizontal" selectable={false} items={navItems} />
       <div className="header-actions">
-        <LinkButton href="/search" type="text" aria-label="Search" icon={<SearchOutlined />} />
+        <Link className="header-donate" href="https://flutterwave.com/donate/3q0feecbesln">Donate Foundation</Link>
         {user ? (
           user.role === "admin" ? (
             <LinkButton href="/admin" type="text" aria-label="Admin dashboard" icon={<UserOutlined />} />
@@ -69,7 +115,6 @@ function Header({ cart, open, onMenu, onCloseMenu, user, authLoading }: { cart: 
         ) : !authLoading ? (
           <Link className="header-login" href="/login">Login</Link>
         ) : null}
-        {/* <LinkButton href="/account/wishlist" type="text" aria-label="Wishlist" icon={<HeartOutlined />} /> */}
         <Badge count={cart} size="small" offset={[-3, 5]}>
           <LinkButton
             href="/cart"
@@ -96,45 +141,7 @@ function Header({ cart, open, onMenu, onCloseMenu, user, authLoading }: { cart: 
   );
 }
 
-function Footer() {
-  return (
-    <footer className="site-footer">
-      <div>
-        <Link className="wordmark footer-wordmark" href="/" aria-label="Niyo Arts home">
-          <Image className="brand-logo footer-brand-logo" src="/niyo-arts-rn.png" alt="Niyo Arts Gallery" width={250} height={143} />
-        </Link>
-        <p>Art Center and Café · Kigali, Rwanda</p>
-      </div>
-      <div className="footer-links">
-        <div>
-          <p>Explore</p>
-          {nav.slice(0, 4).map(([l, h]) => (
-            <Link key={h} href={h}>{l}</Link>
-          ))}
-        </div>
-        <div>
-          <p>Info</p>
-          <Link href="/about">About Niyo</Link>
-          {/* <Link href="/shipping">Shipping & returns</Link> */}
-          <Link href="/contact">Contact</Link>
-        </div>
-        <div>
-          <p>Follow</p>
-          <Link href="https://www.instagram.com/niyoartscenter/" target="_blank" rel="noopener noreferrer">
-            Instagram
-          </Link>
-          <Link href="https://twitter.com/niyoartscenter" target="_blank" rel="noopener noreferrer">
-            Twitter
-          </Link>
-        </div>
-      </div>
-      <div className="footer-bottom">
-        <span>&copy; {new Date().getFullYear()} Niyo Arts all rights reserved</span>
-        <span>25 KG 572 street, Kigali, Rwanda · +250 788 932 111</span>
-      </div>
-    </footer>
-  );
-}
+
 
 export default function SiteApp({ path }: { path: string }) {
   const router = useRouter();
@@ -262,3 +269,81 @@ export default function SiteApp({ path }: { path: string }) {
     </>
   );
 }
+
+
+/* ---------- Footer ---------- */
+export function Footer() {
+  return (
+    <footer className="site-footer">
+      <div className="footer-main">
+        {/* Brand */}
+        <div className="footer-brand">
+          <Link href="/" aria-label="Niyo Arts home">
+            <Image
+              className="footer-brand-logo"
+              src="/niyo-arts-rn.png"
+              alt="Niyo Arts Gallery"
+              width={250}
+              height={143}
+            />
+          </Link>
+          <p className="footer-tagline">Art Center and Café · Kigali, Rwanda</p>
+          <address className="footer-address">
+            <span>25 KG 572 Street, Kigali, Rwanda</span>
+            <a href="tel:+250788932111">+250 788 932 111</a>
+          </address>
+        </div>
+
+        {/* Links */}
+        <nav className="footer-links" aria-label="Footer">
+          <div>
+            <h3>Explore</h3>
+            {nav.slice(0, 4).map(([label, href]) => (
+              <Link key={href} href={href}>
+                {label}
+              </Link>
+            ))}
+          </div>
+          <div>
+            <h3>Info</h3>
+            <Link href="/about">About Niyo</Link>
+            <Link href="/shipping">Shipping &amp; returns</Link>
+            <Link href="/contact">Contact</Link>
+          </div>
+          <div>
+            <h3>Follow</h3>
+            <Link href="https://www.instagram.com/niyoartscenter/" target="_blank" rel="noopener noreferrer">
+              Instagram
+            </Link>
+            <Link href="https://twitter.com/niyoartscenter" target="_blank" rel="noopener noreferrer">
+              Twitter
+            </Link>
+          </div>
+        </nav>
+      </div>
+
+      {/* Bottom bar */}
+      <div className="footer-bottom">
+        <span>&copy; {new Date().getFullYear()} Niyo Arts Center. All rights reserved.</span>
+        <div className="footer-payments">
+     
+          <ul className="payments-list" aria-label="Accepted payment methods">
+            {payments.map(({ name, Mark }) => (
+              <li key={name} className="payment-badge" title={name}>
+                <Mark />
+              </li>
+            ))}
+            <li className="payment-badge payment-text" title="Cash on delivery">
+              <span>Cash on<br />Delivery</span>
+            </li>
+          </ul>
+        </div>
+        <span className="footer-legal">
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/terms">Terms</Link>
+        </span>
+      </div>
+    </footer>
+  );
+}
+
