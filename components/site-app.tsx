@@ -101,7 +101,7 @@ function Header({ cart, open, onMenu, onCloseMenu, user, authLoading }: { cart: 
   return (
     <header className="site-header">
       <Link className="wordmark" href="/" aria-label="Niyo Arts home">
-        <Image className="brand-logo" src="/niyo-arts-rn.png" alt="Niyo Arts Gallery" width={250} height={143} priority />
+        <Image className="brand-logo" src="/niyo-arts-rn-v.png" alt="Niyo Arts Gallery" width={250} height={143} priority />
       </Link>
       <Menu className="main-nav" mode="horizontal" selectable={false} items={navItems} />
       <div className="header-actions">
@@ -281,7 +281,7 @@ export function Footer() {
           <Link href="/" aria-label="Niyo Arts home">
             <Image
               className="footer-brand-logo"
-              src="/niyo-arts-rn.png"
+              src="/niyo-arts-x.png"
               alt="Niyo Arts Gallery"
               width={250}
               height={143}
