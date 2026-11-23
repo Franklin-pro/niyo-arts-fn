@@ -309,6 +309,8 @@ We appreciate your visit!.
             <Image
               src={collection.image}
               alt={`${collection.title} collection`}
+              fill
+              sizes="(max-width: 600px) 100vw, (max-width: 960px) 50vw, 58vw"
               loading="lazy"
               decoding="async"
             />

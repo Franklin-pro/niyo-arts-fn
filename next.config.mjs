@@ -6,7 +6,10 @@ const nextConfig = {
     root: fileURLToPath(new URL('.', import.meta.url)),
   },
   images: {
-    remotePatterns: [{ protocol: 'https', hostname: 'images.unsplash.com' }],
+    remotePatterns: [
+      { protocol: 'https', hostname: 'images.unsplash.com' },
+      { protocol: 'https', hostname: 'res.cloudinary.com' },
+    ],
   },
   async rewrites() {
     const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL
