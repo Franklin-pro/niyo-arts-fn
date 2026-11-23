@@ -9,7 +9,7 @@ import { useState } from "react";
 import { Alert, Badge, Button, Drawer, Menu } from "antd";
 import { LinkButton } from "@/components/ui/link-button";
 import {
-  CloseOutlined, MenuOutlined, SearchOutlined, ShoppingOutlined, UserOutlined,
+  CloseOutlined, MenuOutlined, ShoppingOutlined, UserOutlined,
 } from "@ant-design/icons";
 import { useAuth, useCart } from "@/components/site-provider";
 import { nav } from "./pages/shared";
