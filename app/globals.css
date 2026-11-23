@@ -129,6 +129,11 @@ em { font-style: italic; }
 }
 
 .header-actions { display: flex; align-items: center; gap: .35rem; }
+.footer-address {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
 .header-actions a, .header-actions button { position: relative; display: flex; align-items: center; justify-content: center; min-width: 2.5rem; min-height: 2.5rem; border-radius: 50%; transition: background .2s; }
 .header-actions a:hover, .header-actions button:hover { background: rgba(18, 19, 22, .06); }
 .header-actions svg { width: 1.15rem; height: 1.15rem; stroke-width: 1.5; }

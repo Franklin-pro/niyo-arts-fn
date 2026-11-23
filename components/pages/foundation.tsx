@@ -55,13 +55,13 @@ export function FoundationPage() {
           <div>
             {page.intro_title && <h2>{page.intro_title}</h2>}
             {paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
-            {page.donate_url && <Button href={page.donate_url} target="_blank" rel="noreferrer">Donate Foundation</Button>}
+            {page.donate_url && <Button href={page.donate_url} target="_blank" rel="noreferrer">Donate to Foundation</Button>}
           </div>
-          {page.intro_image_url && <Image src={page.intro_image_url} alt={page.title || "Niyo Foundation"} />}
+          {page.intro_image_url && <Image src={page.intro_image_url} alt={page.title || "Niyo Foundation"} className="rounded-xl" />}
         </section>
 
         {gallery.length > 0 && <section className="foundation-gallery">
-          {gallery.map((image, index) => <Image key={image.id || index} src={image.image_url || image.url || ""}
+          {gallery.map((image, index) => <Image key={image.id || index} className="rounded-xl"  src={image.image_url || image.url || ""}
             alt={image.alt_text || image.alt || image.caption || `Foundation gallery ${index + 1}`} />)}
         </section>}
 
