@@ -253,6 +253,11 @@ em { font-style: italic; }
     min-height: 0;
   }
 }
+@media (max-width: 484px) {
+  .site-header { padding-inline: .65rem; }
+  .brand-logo { width: 5rem; }
+  .header-actions .header-donate { padding: .45rem .5rem; font-size: .7rem; white-space: nowrap; display:none }
+}
 .hero-image-wrap img {
   object-fit: cover;
 }
