@@ -98,6 +98,9 @@ function Header({ cart, open, onMenu, onCloseMenu, user, authLoading }: { cart: 
       label: <Link href={href} aria-current={active ? "page" : undefined}>{label}</Link>,
     };
   });
+  const mobileNavItems = !user && !authLoading
+    ? [...navItems, { key: "/login", label: <Link href="/login">Login</Link> }]
+    : navItems;
   return (
     <header className="site-header">
       <Link className="wordmark" href="/" aria-label="Niyo Arts home">
@@ -105,7 +108,7 @@ function Header({ cart, open, onMenu, onCloseMenu, user, authLoading }: { cart: 
       </Link>
       <Menu className="main-nav" mode="horizontal" selectable={false} items={navItems} />
       <div className="header-actions">
-        <Link className="header-donate" href="https://flutterwave.com/donate/3q0feecbesln">Donate to Foundation</Link>
+        <Link className="header-donate" href="https://flutterwave.com/donate/3q0feecbesln"><span className="donate-label-mobile">Donate</span><span className="donate-label-desktop">Donate to Foundation</span></Link>
         {user ? (
           user.role === "admin" ? (
             <LinkButton href="/admin" type="text" aria-label="Admin dashboard" icon={<UserOutlined />} />
@@ -135,7 +138,7 @@ function Header({ cart, open, onMenu, onCloseMenu, user, authLoading }: { cart: 
         />
       </div>
       <Drawer title="Explore Niyo Arts" placement="left" open={open} onClose={onCloseMenu} className="store-nav-drawer">
-        <Menu mode="vertical" selectable={false} items={navItems} onClick={onCloseMenu} />
+        <Menu mode="vertical" selectable={false} items={mobileNavItems} onClick={onCloseMenu} />
       </Drawer>
     </header>
   );
