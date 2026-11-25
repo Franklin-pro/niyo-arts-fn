@@ -256,7 +256,7 @@ em { font-style: italic; }
 @media (max-width: 484px) {
   .site-header { padding-inline: .65rem; }
   .brand-logo { width: 5rem; }
-  .header-actions .header-donate { padding: .45rem .5rem; font-size: .7rem; white-space: nowrap; display:none }
+  .header-actions .header-donate { padding: .45rem .5rem; font-size: .7rem; white-space: nowrap; }
 }
 .hero-image-wrap img {
   object-fit: cover;
@@ -2567,7 +2567,12 @@ em { font-style: italic; }
 .site-header .header-actions .ant-badge { line-height: 1; }
 .store-nav-drawer .ant-menu { border-inline-end: 0; }
 .store-nav-drawer .ant-menu-item { height: 48px; margin-inline: 0; }
+@media (max-width: 1023px) {
+  .site-header .header-actions .header-login { display: none; }
+  .header-donate .donate-label-desktop { display: none; }
+}
 @media (min-width: 1024px) {
+  .header-donate .donate-label-mobile { display: none; }
   .site-header .main-nav.ant-menu { display: flex; }
   .site-header .header-actions .menu-toggle { display: none; }
 }
