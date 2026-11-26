@@ -48,7 +48,7 @@ export function FoundationPage() {
           backgroundImage: heroImage ? `linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.35)), url("${heroImage.replaceAll('"', '\\"')}")` : undefined,
           backgroundSize: "cover", backgroundPosition: "center",
         }}>
-          <h1>{page.hero_title || page.title}</h1>
+          <h1 className="hero-title">{page.hero_title || page.title}</h1>
         </section>
 
         <section className="foundation-intro">
