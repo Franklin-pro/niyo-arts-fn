@@ -535,6 +535,9 @@ export async function createFlutterwaveCheckout(reference: string) {
     { method: "POST" },
   );
 }
+export async function deleteOrder(orderId:string) {
+  return request<ApiResponse<ApiOrder>>(`/orders/${orderId}`)
+}
 
 export interface AdminProductInput {
   slug: string;
@@ -650,6 +653,7 @@ export const adminApi = {
     list: () => adminRequest<ApiResponse<ApiOrder[]>>("/orders"),
     updateStatus: (reference: string, fulfillmentStatus: "processing" | "shipped" | "delivered" | "cancelled") =>
       adminRequest<ApiResponse<ApiOrder>>(`/orders/${encodeURIComponent(reference)}`, "PATCH", { fulfillmentStatus }),
+    remove: (reference: string) => adminRequest<void>(`/orders/${encodeURIComponent(reference)}`, "DELETE"),
   },
   contacts: {
     list: () => adminRequest<ApiResponse<{ id: string; name: string; email: string; subject?: string; message: string; status: "new" | "read" | "replied" }[]>>("/contacts"),
