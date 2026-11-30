@@ -140,7 +140,7 @@ export function Listing({ mode = "shop", onAdd, adding }: { mode?: string; onAdd
       <section className="page-intro">
         <p className="section-kicker">Niyo Arts / {mode}</p>
         <h1>{mode === "gallery" ? "A living archive." : "Find something to live with."}</h1>
-        <p>Explore original works, limited editions, and digital pieces from artists shaping how we see the world.</p>
+        <p>Our beautiful Gallery hosts more than 30+ artists in residence from the Great Lakes region. Enjoy our master art pieces. We appreciate your visit!.</p>
       </section>
       <section className="listing">
         <div className="toolbar">
