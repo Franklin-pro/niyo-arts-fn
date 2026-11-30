@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Select } from "antd";
+import { Button, Popconfirm, Select } from "antd";
+import { DeleteOutlined } from "@ant-design/icons";
 import { AdminFeedback, AdminList, useAdminResource } from "@/features/admin/admin-shared";
 import { StatusChip } from "@/components/admin/status-chip";
 import { toAdminRows } from "@/lib/admin-utils";
@@ -29,6 +30,17 @@ export function OrderList() {
       setActionError(reason instanceof Error ? reason.message : "Unable to update order status.");
     } finally { setBusyReference(""); }
   };
+  const remove = async (row: AdminRecord) => {
+    const reference = String(row.id || "");
+    if (!reference) return;
+    setBusyReference(reference); setActionError("");
+    try {
+      await adminApi.orders.remove(reference);
+      setRefresh((current) => current + 1);
+    } catch (reason) {
+      setActionError(reason instanceof Error ? reason.message : "Unable to delete order.");
+    } finally { setBusyReference(""); }
+  };
   return <>
     <AdminFeedback error={actionError} />
     <AdminList
@@ -49,6 +61,11 @@ export function OrderList() {
             options={[...(!STATUSES.includes(status as (typeof STATUSES)[number]) ? [{ value: status, label: status || "Update status", disabled: true }] : []),
               ...STATUSES.map((value) => ({ value, label: value }))]}
           />
+          <Popconfirm title="Delete this order?" description="This action cannot be undone."
+            onConfirm={() => void remove(row)} okText="Delete" okButtonProps={{ danger: true }}>
+            <Button danger type="text" icon={<DeleteOutlined />} loading={busyReference === String(row.reference || "")}
+              aria-label={`Delete order ${String(row.reference || "")}`} />
+          </Popconfirm>
         </>;
       }}
     />
