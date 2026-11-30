@@ -440,7 +440,7 @@ export function Checkout({
         value: "mobile",
         title: "Mobile money",
         hint: "MTN or Airtel · pay from your phone",
-        disabled: true,
+        disabled: false,
         brands: (
           <span className="payment-brands">
             <span className="brand-mtn">MTN</span>
