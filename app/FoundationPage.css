@@ -165,6 +165,11 @@
   letter-spacing: 0.3px;
 }
 
+.foundation-event-date--ended {
+  background: #c62828;
+  color: #fff;
+}
+
 .foundation-event-body {
   padding: 20px;
   display: flex;
@@ -424,6 +429,8 @@
   transition: background 0.2s, color 0.2s;
 }
 .ed-btn:hover { background: var(--ed-green-deep); color: #fff; }
+.ed-btn:disabled,
+.ed-btn:disabled:hover { background: #c62828; border-color: #c62828; color: #fff; opacity: 1; cursor: not-allowed; }
 .ed-btn--ghost { background: transparent; color: var(--ed-green); }
 .ed-btn--ghost:hover { background: #eaf2ee; color: var(--ed-green-deep); }
 .ed-btn--block { display: block; width: 100%; }

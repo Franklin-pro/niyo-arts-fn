@@ -6,9 +6,11 @@ import { Alert, Button, Empty, Image, Spin } from "antd";
 import "../../app/FoundationPage.css";
 import { getEvents, getFoundationPage } from "@/services/api";
 import type { ApiEvent, FoundationPageContent } from "@/services/api";
+import { useCurrentTime } from "@/services/use-current-time";
 
 export function FoundationPage() {
   const [events, setEvents] = useState<ApiEvent[]>([]);
+  const currentTime = useCurrentTime();
   const [eventsLoading, setEventsLoading] = useState(true);
   const [eventsError, setEventsError] = useState("");
   const [page, setPage] = useState<FoundationPageContent | null>(null);
@@ -40,6 +42,18 @@ export function FoundationPage() {
   const gallery = [...(page.gallery_images ?? [])].sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0));
   const paragraphs = Array.isArray(page.intro_text) ? page.intro_text : (page.intro_text ?? page.body ?? "").split(/\n\s*\n/).filter(Boolean);
   const heroImage = page.hero_image_url || page.intro_image_url;
+
+  const isEventEnded = (date?: string) => {
+    if (!date) return false;
+    const parsedDate = new Date(date);
+    if (Number.isNaN(parsedDate.getTime())) return false;
+
+    // Date-only events remain current through the whole event day.
+    const eventEnd = /^\d{4}-\d{2}-\d{2}$/.test(date)
+      ? new Date(`${date}T23:59:59.999`)
+      : parsedDate;
+    return currentTime !== null && eventEnd.getTime() < currentTime;
+  };
 
   return (
     <div className="foundation-page">
@@ -74,7 +88,7 @@ export function FoundationPage() {
               : events.length ? events.map((event) => (
                 <article key={event.id} className="foundation-event-card">
                   {event.imageUrl && <div className="foundation-event-image"><Image src={event.imageUrl} alt={event.title} />
-                    {event.date && <span className="foundation-event-date">{event.date}</span>}</div>}
+                    {event.date && <span className={`foundation-event-date${isEventEnded(event.date) ? " foundation-event-date--ended" : ""}`}>{isEventEnded(event.date) ? "Event ended" : "Upcoming"}</span>}</div>}
                   <div className="foundation-event-body">
                     <h3>{event.title}</h3>
                     {event.location && <p className="foundation-event-location">{event.location}</p>}
