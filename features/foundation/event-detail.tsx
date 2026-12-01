@@ -7,6 +7,7 @@ import "../../app/FoundationPage.css";
 import { useResource } from "@/components/pages/shared";
 import { getEvent } from "@/services/api";
 import type { ApiEvent } from "@/services/api";
+import { useCurrentTime } from "@/services/use-current-time";
 
 // Shown when an event has no image of its own. Put any image in /public and update the path.
 const DEFAULT_HERO = "/images/foundation-hero.jpg";
@@ -29,8 +30,22 @@ function parseDate(raw?: string | null) {
   };
 }
 
+function hasEventEnded(raw: string | null | undefined, currentTime: number | null) {
+  if (!raw) return false;
+  const normalized = raw.includes(" ") ? raw.replace(" ", "T") : raw;
+  const parsed = new Date(normalized);
+  if (Number.isNaN(parsed.getTime())) return false;
+
+  // A date without a time stays active through the end of that calendar day.
+  const eventEnd = /^\d{4}-\d{2}-\d{2}$/.test(raw)
+    ? new Date(`${raw}T23:59:59.999`)
+    : parsed;
+  return currentTime !== null && eventEnd.getTime() < currentTime;
+}
+
 export function EventDetail({ id }: { id: string }) {
   const [copied, setCopied] = useState(false);
+  const currentTime = useCurrentTime();
   const loadEvent = useCallback(() => getEvent(id).then(({ data }) => data), [id]);
   const { data: event, error, loading } = useResource<EventWithGallery | null>(loadEvent);
 
@@ -50,6 +65,7 @@ export function EventDetail({ id }: { id: string }) {
   };
 
   const date = parseDate(event?.date);
+  const eventEnded = hasEventEnded(event?.date, currentTime);
   const gallery = (event?.galleryImages ?? []).filter(Boolean);
 
   return (
@@ -158,7 +174,7 @@ export function EventDetail({ id }: { id: string }) {
                 </div>
               )}
 
-              <button type="button" className="ed-btn ed-btn--block" onClick={share}>
+              <button type="button" className="ed-btn ed-btn--block" onClick={share} disabled={eventEnded}>
                 {copied ? "Link copied" : "Share this event"}
               </button>
               <Link href="/foundation" className="ed-btn ed-btn--ghost ed-btn--block">
