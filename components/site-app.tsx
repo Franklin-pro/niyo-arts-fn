@@ -39,6 +39,7 @@ const PaymentResult = dynamic(() => import("./pages/payment-result"), { loading:
 const FoundationPage = dynamic(() => import("./pages/foundation").then((module) => module.FoundationPage), { loading: RouteLoading });
 const EventDetail = dynamic(() => import("@/features/foundation/event-detail").then((module) => module.EventDetail), { loading: RouteLoading });
 const CafePage = dynamic(() => import("./pages/cafe").then((module) => module.CafePage), { loading: RouteLoading });
+const TrackOrderPage = dynamic(() => import("./pages/track-order").then((module) => module.TrackOrderPage), { loading: RouteLoading });
 const svgProps = {
   viewBox: "0 0 60 24",
   width: 60,
@@ -199,6 +200,8 @@ export default function SiteApp({ path }: { path: string }) {
       loading={cartLoading}
       orderPlaced={orderPlaced}
     />;
+  } else if (route[0] === "track-order") {
+    body = <TrackOrderPage />;
   } else if (route[0] === "payment-result") {
     body = (
       <Suspense fallback={<p className="page-intro" role="status">Loading payment result…</p>}>
@@ -311,6 +314,7 @@ export function Footer() {
             <h3>Info</h3>
             <Link href="/about">About Niyo</Link>
             <Link href="/shipping">Shipping &amp; returns</Link>
+            <Link href="/track-order">Track an order</Link>
             <Link href="/contact">Contact</Link>
           </div>
           <div>
