@@ -7,7 +7,7 @@ import SiteApp from '@/components/site-app'
 const KNOWN_FIRST_SEGMENTS = new Set([
   'shop', 'gallery', 'search', 'cart', 'checkout', 'payment-result', 'collections', 'artists',
   'about', 'account', 'login', 'register', 'forgot-password', 'reset-password', 'orders',
-  'shipping', 'contact', 'foundation', 'events', 'cafe',
+  'shipping', 'contact', 'foundation', 'events', 'cafe', 'track-order',
 ])
 
 export default async function Page({ params }: { params: Promise<{ slug: string[] }> }) {
