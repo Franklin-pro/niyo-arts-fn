@@ -8043,6 +8043,20 @@ em {
   height: 48px;
   margin-inline: 0;
 }
+@media (min-width: 1133px) {
+  .donate-label-mobile {
+    display: none;
+  }
+  
+
+  .site-header .main-nav.ant-menu {
+    display: flex;
+  }
+
+  .site-header .header-actions .menu-toggle {
+    display: none;
+  }
+}
 
 @media (max-width: 1023px) {
   .site-header .header-actions .header-login {
@@ -8054,7 +8068,7 @@ em {
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1134px) {
   .header-donate .donate-label-mobile {
     display: none;
   }
@@ -8065,6 +8079,16 @@ em {
 
   .site-header .header-actions .menu-toggle {
     display: none;
+  }
+}
+
+@media (max-width: 1133px) {
+  .header-donate .donate-label-desktop {
+    display: none;
+  }
+
+  .header-donate .donate-label-mobile {
+    display: inline;
   }
 }
 
