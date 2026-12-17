@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import { useState } from "react";
 import { Alert, Badge, Button, Drawer, Menu } from "antd";
 import { LinkButton } from "@/components/ui/link-button";
@@ -13,6 +13,7 @@ import {
 } from "@ant-design/icons";
 import { useAuth, useCart } from "@/components/site-provider";
 import { nav } from "./pages/shared";
+import { MaintenancePage } from "./pages/maintenance";
 
 const RouteLoading = () => <p className="page-intro" role="status">Loading page…</p>;
 const HomePage = dynamic(() => import("./pages/home-page").then((module) => module.HomePage), { loading: RouteLoading });
@@ -150,6 +151,12 @@ function Header({ cart, open, onMenu, onCloseMenu, user, authLoading }: { cart: 
 export default function SiteApp({ path }: { path: string }) {
   const router = useRouter();
   const [menu, setMenu] = useState(false);
+  const [maintenance, setMaintenance] = useState(false);
+  useEffect(() => {
+    const showMaintenance = () => setMaintenance(true);
+    window.addEventListener("niyo:maintenance", showMaintenance);
+    return () => window.removeEventListener("niyo:maintenance", showMaintenance);
+  }, []);
   const {
     items: cart,
     add,
@@ -164,6 +171,7 @@ export default function SiteApp({ path }: { path: string }) {
     clearError,
   } = useCart();
   const { user, authLoading } = useAuth();
+  if (maintenance || path === "/maintenance") return <MaintenancePage />;
   const addAndCheckout = async (product: Parameters<typeof add>[0]) => {
     await add(product);
     router.push("/checkout");
