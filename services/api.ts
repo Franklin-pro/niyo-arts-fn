@@ -335,6 +335,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
 
     if (!response.ok) {
+      if (response.status === 502 && typeof window !== "undefined") {
+        window.dispatchEvent(new Event("niyo:maintenance"));
+      }
       if (response.status === 401 && headers.has("Authorization") && typeof window !== "undefined") {
         clearAccessToken();
         window.dispatchEvent(new Event("niyo:auth-expired"));
