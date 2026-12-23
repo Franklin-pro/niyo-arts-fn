@@ -40,8 +40,8 @@ function getHomeCollections(collections: Collection[]) {
 
   return selected;
 }
-import missionImage from "../../images/african.jpg";
-import galleryHero from "../../images/hero.jpg";
+import missionImage from "../../images/mission.jpeg";
+import galleryHero from "../../images/herov1.jpeg";
 import cafeHero from "../../images/overview.jpg";
 
 
