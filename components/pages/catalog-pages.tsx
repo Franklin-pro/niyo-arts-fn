@@ -327,7 +327,7 @@ export function Collections({ slug }: { slug?: string }) {
               </Link>
               <div className="collection-row-body">
                 <p className="section-kicker">
-                  {c.products.length} {c.products.length === 1 ? "art" : "arts"}
+                  {c.products.length} {c.products.length === 1 ? "Art" : "Arts"}
                 </p>
                 <h2>{c.title}</h2>
                 <p className="collection-line">{c.line}</p>
