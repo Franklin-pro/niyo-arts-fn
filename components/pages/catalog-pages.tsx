@@ -474,7 +474,7 @@ export function Artists({ slug }: { slug?: string }) {
                 </div>
                 <div className="pc-footer">
                   <strong className="pc-price">
-                    {a.workCount ?? works.length} {((a.workCount ?? works.length) === 1) ? "art" : "arts"}
+                    {a.workCount ?? works.length} {((a.workCount ?? works.length) === 1) ? "Art" : "Arts"}
                   </strong>
                 </div>
               </Link>
